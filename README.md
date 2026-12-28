@@ -406,5 +406,6 @@ See the live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
 
 ## License
 
-Showcase / portfolio code. All rights reserved unless a license file is
-added by the owner.
+Released under the [MIT License](LICENSE). You are free to use, study,
+modify and share this code with attribution. Provided as-is, without
+warranty of any kind.
