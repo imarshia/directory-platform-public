@@ -1,0 +1,84 @@
+name: Deploy admin (the Cloudflare account)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: "Apply D1 migrations before deploying (explicit approval)"
+        type: boolean
+        default: false
+  # Push trigger intentionally removed until the first controlled
+  # deployment is explicitly approved: CF_ADMIN secrets and the real D1 ID
+  # are now set, so a push touching apps/api would deploy automatically
+  # without migrations. Re-add the push trigger after first deployment.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-admin
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production-admin
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ADMIN_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_ADMIN_API_TOKEN }}
+    steps:
+      # Fail fast before installing dependencies or touching Wrangler:
+      # without both the Cloudflare account secrets there is nothing safe to deploy.
+      - name: Require Cloudflare admin secrets
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+            if [ -z "${!name}" ]; then
+              case "${name}" in
+                CLOUDFLARE_ACCOUNT_ID) secret="CF_ADMIN_ACCOUNT_ID" ;;
+                CLOUDFLARE_API_TOKEN) secret="CF_ADMIN_API_TOKEN" ;;
+              esac
+              echo "::error::Required secret ${secret} is not configured. Add it in repository Settings, Secrets and variables, Actions, then re-run."
+              missing=1
+            fi
+          done
+          exit "${missing}"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Reject the placeholder D1 database ID before installing,
+      # migrating, or deploying anything.
+      - name: Require a real D1 database ID
+        run: |
+          if grep -q "00000000-0000-0000-0000-000000000000" apps/api/wrangler.jsonc; then
+            echo "::error::apps/api/wrangler.jsonc still contains the placeholder D1 database ID. Create the directory-db database in the Cloudflare account and commit its real ID before deploying."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.30.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Build admin SPA
+        run: pnpm build:admin
+      - name: Apply D1 migrations (only when explicitly approved)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_migrations }}
+        run: pnpm --filter @directory/api exec wrangler d1 migrations apply directory-db --remote
+      - name: Deploy API Worker with admin assets
+        run: pnpm --filter @directory/api exec wrangler deploy
+      - name: Health check
+        if: ${{ vars.ADMIN_HEALTH_URL != '' }}
+        run: curl --fail --silent --show-error "${{ vars.ADMIN_HEALTH_URL }}"
+      - name: Health check skipped warning
+        if: ${{ vars.ADMIN_HEALTH_URL == '' }}
+        run: echo "::warning::ADMIN_HEALTH_URL is not set, so the deployed Worker was not health-checked. Set it to the admin Worker origin."

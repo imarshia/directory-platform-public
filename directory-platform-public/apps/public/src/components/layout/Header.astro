@@ -1,0 +1,272 @@
+---
+const nav = [
+  { href: "/categories/", label: "دسته‌بندی‌ها" },
+  { href: "/businesses/", label: "کسب‌وکارها و خدمات" },
+  { href: "/articles/", label: "مقالات" },
+  { href: "/alternatives/", label: "جایگزین‌ها" },
+  { href: "/about/", label: "درباره من" },
+];
+const currentPath = Astro.url.pathname;
+const apiBaseUrl = (import.meta.env.PUBLIC_API_BASE_URL as string | undefined)?.replace(/\/$/, "");
+const isCurrent = (href: string) =>
+  !href.includes("#") && href !== "/" && currentPath.startsWith(href);
+const arrow = `<svg aria-hidden="true" viewBox="0 0 24 24" class="btn-register-arrow" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>`;
+---
+
+<header class="site-header no-print">
+  <div class="header-inner">
+    <a href="/" aria-label="دایرکتوری، صفحه اصلی" class="header-logo">
+      <img src="/logo.svg" alt="دایرکتوری" width="68" height="40" />
+    </a>
+    <nav aria-label="ناوبری اصلی" class="header-nav">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+      ))}
+    </nav>
+    <div class="header-actions">
+      <div class="header-profile" data-header-profile hidden>
+        <button type="button" class="header-avatar-btn" data-profile-btn aria-haspopup="menu" aria-expanded="false" aria-label="حساب کاربری">
+          <img data-profile-img alt="" width="40" height="40" referrerpolicy="no-referrer" hidden />
+          <span class="header-avatar-icon" data-profile-fallback aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="4" fill="white"/>
+<rect width="36" height="36" rx="4" fill="#0485F7" fill-opacity="0.15"/>
+<path d="M20 14.5C20 15.6046 19.1046 16.5 18 16.5C16.8954 16.5 16 15.6046 16 14.5C16 13.3954 16.8954 12.5 18 12.5C19.1046 12.5 20 13.3954 20 14.5ZM21.5 14.5C21.5 16.433 19.933 18 18 18C16.067 18 14.5 16.433 14.5 14.5C14.5 12.567 16.067 11 18 11C19.933 11 21.5 12.567 21.5 14.5ZM12.5 22.5C12.5 22.2955 12.7203 21.6911 13.8196 21.0413C14.8375 20.4395 16.3198 20 18 20C19.6802 20 21.1625 20.4395 22.1804 21.0413C23.2797 21.6911 23.5 22.2955 23.5 22.5C23.5 23.0523 23.0523 23.5 22.5 23.5H13.5C12.9477 23.5 12.5 23.0523 12.5 22.5ZM18 18.5C14.15 18.5 11 20.5 11 22.5C11 23.8807 12.1193 25 13.5 25H22.5C23.8807 25 25 23.8807 25 22.5C25 20.5 21.85 18.5 18 18.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="#1D63AE"/>
+<defs>
+<clipPath id="bgblur_0_12108_28572_clip_path" transform="translate(0 0)"><path d="M0 4C0 1.79086 1.79086 0 4 0H32C34.2091 0 36 1.79086 36 4V32C36 34.2091 34.2091 36 32 36H4C1.79086 36 0 34.2091 0 32V4Z"/>
+</clipPath></defs>
+</svg></span>
+        </button>
+        <div class="header-profile-menu" data-profile-menu role="menu">
+          <div class="header-profile-head">
+            <span class="header-profile-name" data-profile-name></span>
+            <span class="header-profile-email" data-profile-email dir="ltr"></span>
+          </div>
+          <button type="button" role="menuitem" data-profile-logout>خروج از حساب</button>
+        </div>
+      </div>
+      <a href="/login/" class="btn-login" data-login-btn>ورود</a>
+      <a href="/contact/" class="btn-register">ثبت کسب و کار<Fragment set:html={arrow} /></a>
+      <button id="menu-open" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobile-drawer" class="icon-btn header-hamburger">
+        <svg id="menu-icon-open" aria-hidden="true" viewBox="0 0 24 24" class="menu-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <svg id="menu-icon-close" aria-hidden="true" viewBox="0 0 24 24" class="menu-icon hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  </div>
+  <div id="drawer-backdrop" class="drawer-backdrop pointer-events-none fixed inset-0 z-40 bg-black/45 opacity-0 lg:hidden"></div>
+  <aside id="mobile-drawer" aria-label="منوی موبایل" aria-hidden="true" inert class="drawer mobile-menu lg:hidden">
+    <nav aria-label="ناوبری موبایل" class="drawer-nav">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+      ))}
+    </nav>
+    <div class="drawer-actions">
+      <a href="/contact/" class="btn-register drawer-btn">ثبت کسب و کار<Fragment set:html={arrow} /></a>
+      <div class="drawer-profile" data-drawer-profile hidden>
+        <img data-drawer-img alt="" width="36" height="36" referrerpolicy="no-referrer" /><span class="header-avatar-icon drawer" data-drawer-fallback aria-hidden="true"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="4" fill="white"/>
+<rect width="36" height="36" rx="4" fill="#0485F7" fill-opacity="0.15"/>
+<path d="M20 14.5C20 15.6046 19.1046 16.5 18 16.5C16.8954 16.5 16 15.6046 16 14.5C16 13.3954 16.8954 12.5 18 12.5C19.1046 12.5 20 13.3954 20 14.5ZM21.5 14.5C21.5 16.433 19.933 18 18 18C16.067 18 14.5 16.433 14.5 14.5C14.5 12.567 16.067 11 18 11C19.933 11 21.5 12.567 21.5 14.5ZM12.5 22.5C12.5 22.2955 12.7203 21.6911 13.8196 21.0413C14.8375 20.4395 16.3198 20 18 20C19.6802 20 21.1625 20.4395 22.1804 21.0413C23.2797 21.6911 23.5 22.2955 23.5 22.5C23.5 23.0523 23.0523 23.5 22.5 23.5H13.5C12.9477 23.5 12.5 23.0523 12.5 22.5ZM18 18.5C14.15 18.5 11 20.5 11 22.5C11 23.8807 12.1193 25 13.5 25H22.5C23.8807 25 25 23.8807 25 22.5C25 20.5 21.85 18.5 18 18.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="#1D63AE"/>
+<defs>
+<clipPath id="bgblur_0_12108_28572_clip_path" transform="translate(0 0)"><path d="M0 4C0 1.79086 1.79086 0 4 0H32C34.2091 0 36 1.79086 36 4V32C36 34.2091 34.2091 36 32 36H4C1.79086 36 0 34.2091 0 32V4Z"/>
+</clipPath></defs>
+</svg></span>
+        <span data-drawer-name></span>
+        <button type="button" data-drawer-logout>خروج</button>
+      </div>
+      <a href="/login/" class="btn-login drawer-btn" data-drawer-login>ورود</a>
+      <p class="create-by" dir="ltr">Create By Arshia</p>
+    </div>
+  </aside>
+  <script is:inline>
+    const open = document.getElementById("menu-open"),
+      drawer = document.getElementById("mobile-drawer"),
+      backdrop = document.getElementById("drawer-backdrop"),
+      iconOpen = document.getElementById("menu-icon-open"),
+      iconClose = document.getElementById("menu-icon-close");
+    function set(show) {
+      drawer?.classList.toggle("menu-open-state", show);
+      const headerEl = document.querySelector(".site-header");
+      headerEl?.classList.toggle("menu-open", show);
+      if (show) headerEl?.classList.remove("header-hidden");
+      drawer?.setAttribute("aria-hidden", String(!show));
+      if (drawer) drawer.inert = !show;
+      open?.setAttribute("aria-expanded", String(show));
+      open?.setAttribute("aria-label", show ? "بستن منو" : "باز کردن منو");
+      iconOpen?.classList.toggle("hidden", show);
+      iconClose?.classList.toggle("hidden", !show);
+      backdrop?.classList.toggle("opacity-0", !show);
+      backdrop?.classList.toggle("pointer-events-none", !show);
+      document.body.style.overflow = show ? "hidden" : "";
+      // Header becomes fixed while the menu is open; keep its space.
+      document.body.style.paddingTop =
+        show && headerEl ? `${headerEl.offsetHeight}px` : "";
+    }
+    open?.addEventListener("click", () =>
+      set(open.getAttribute("aria-expanded") !== "true"),
+    );
+    backdrop?.addEventListener("click", () => set(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") set(false);
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) set(false);
+    });
+
+    // Scroll behavior: hide on scroll down, reveal on scroll up with a
+    // subtle shadow while floating mid-page, plain again at the top.
+    const header = document.querySelector(".site-header");
+    if (header) {
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      );
+      let lastY = window.scrollY;
+      let ticking = false;
+      const update = () => {
+        ticking = false;
+        const y = Math.max(window.scrollY, 0);
+        const menuOpen = header.classList.contains("menu-open");
+        header.classList.toggle("header-scrolled", y > 4);
+        // Only move the anchor once a direction is decided, so slow
+        // scrolls still accumulate past the threshold.
+        if (menuOpen || reducedMotion.matches || y <= header.offsetHeight) {
+          header.classList.remove("header-hidden");
+          lastY = y;
+        } else if (y > lastY + 4) {
+          header.classList.add("header-hidden");
+          lastY = y;
+        } else if (y < lastY - 4) {
+          header.classList.remove("header-hidden");
+          lastY = y;
+        }
+      };
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+          }
+        },
+        { passive: true },
+      );
+      // Keyboard users tabbing into the header must always see it.
+      header.addEventListener("focusin", () =>
+        header.classList.remove("header-hidden"),
+      );
+      update();
+    }
+  </script>
+
+  <script is:inline define:vars={{ apiBaseUrl }}>
+    // Google profile in header: static site, so check the Better Auth
+    // session client-side. Cached name/avatar avoids the login-button flash.
+    (() => {
+      const profile = document.querySelector("[data-header-profile]");
+      const loginBtn = document.querySelector("[data-login-btn]");
+      const drawerProfile = document.querySelector("[data-drawer-profile]");
+      const drawerLogin = document.querySelector("[data-drawer-login]");
+      const CACHE = "dir-profile";
+      const show = (user) => {
+        if (!user) return;
+        const name = user.name || "";
+        // Owner decision (2026-12-26): header always shows his sent
+        // iconSoft accent icon, never the Google profile photo.
+        const emailEl = document.querySelector("[data-profile-email]");
+        if (emailEl) emailEl.textContent = user.email || "";
+        for (const [box, imgEl, nameEl, fbEl] of [
+          [profile, document.querySelector("[data-profile-img]"), document.querySelector("[data-profile-name]"), document.querySelector("[data-profile-fallback]")],
+          [drawerProfile, document.querySelector("[data-drawer-img]"), document.querySelector("[data-drawer-name]"), document.querySelector("[data-drawer-fallback]")],
+        ]) {
+          if (!box) continue;
+          
+          if (imgEl) imgEl.hidden = true;
+          if (fbEl) fbEl.hidden = false;
+          if (nameEl) nameEl.textContent = name;
+          box.hidden = false;
+        }
+        if (loginBtn) loginBtn.hidden = true;
+        if (drawerLogin) drawerLogin.hidden = true;
+      };
+      const hide = () => {
+        if (profile) profile.hidden = true;
+        if (drawerProfile) drawerProfile.hidden = true;
+        if (loginBtn) loginBtn.hidden = false;
+        if (drawerLogin) drawerLogin.hidden = false;
+      };
+      try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c) show(c); } catch {}
+      if (apiBaseUrl) fetch(apiBaseUrl + "/api/auth/get-session", { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const user = d && d.user ? d.user : null;
+          if (user) {
+            const slim = { name: user.name || "", email: user.email || "", image: user.image || "" };
+            try { localStorage.setItem(CACHE, JSON.stringify(slim)); } catch {}
+            show(slim);
+          } else {
+            try { localStorage.removeItem(CACHE); } catch {}
+            hide();
+          }
+        })
+        .catch(() => {});
+      const btn = document.querySelector("[data-profile-btn]");
+      const menu = document.querySelector("[data-profile-menu]");
+      const setMenu = (open) => { menu.classList.toggle("open", open); btn?.setAttribute("aria-expanded", String(open)); };
+      profile?.addEventListener("mouseenter", () => setMenu(true));
+      profile?.addEventListener("mouseleave", () => setMenu(false));
+      btn?.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+      document.addEventListener("click", (e) => {
+        if (menu && menu.classList.contains("open") && !profile.contains(e.target)) setMenu(false);
+      });
+      const logout = async () => {
+        try { await fetch(apiBaseUrl + "/api/auth/sign-out", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
+        try { localStorage.removeItem(CACHE); } catch {}
+        hide();
+        window.location.reload();
+      };
+      document.querySelector("[data-profile-logout]")?.addEventListener("click", logout);
+      document.querySelector("[data-drawer-logout]")?.addEventListener("click", logout);
+      // Login modal markup is after </header>, so wire it after DOM parse.
+      const initLoginModal = () => {
+        // Login modal: header/drawer login buttons open it instead of /login/.
+        const modal = document.querySelector("[data-login-modal]");
+        const openModal = (e) => { e.preventDefault(); modal.hidden = false; document.body.style.overflow = "hidden"; };
+        const closeModal = () => { modal.hidden = true; document.body.style.overflow = ""; };
+        loginBtn?.addEventListener("click", openModal);
+        drawerLogin?.addEventListener("click", openModal);
+        document.querySelector("[data-login-close]")?.addEventListener("click", closeModal);
+        modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+        document.querySelector("[data-google-login]")?.addEventListener("click", async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try {
+            const r = await fetch(apiBaseUrl + "/api/auth/sign-in/social", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: "google", callbackURL: window.location.href }) });
+            const d = await r.json().catch(() => null);
+            if (d && d.url) { window.location.href = d.url; return; }
+            throw new Error("no url");
+          } catch {
+            btn.disabled = false;
+            const err = document.querySelector("[data-login-error]"); if (err) err.hidden = false;
+          }
+        });
+
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initLoginModal);
+      else initLoginModal();
+    })();
+  </script>
+</header>
+  <div class="login-modal-backdrop" data-login-modal hidden>
+    <div class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <button type="button" class="login-modal-close" data-login-close aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <img src="/logo.svg" alt="" width="68" height="40" class="login-modal-logo" />
+      <h2 id="login-modal-title">ورود به سایت</h2>
+      <p>برای ثبت نظر و امتیاز وارد شو. فقط با حساب گوگل می‌تونی وارد بشی و ثبت‌نام هم خودکار انجام می‌شه.</p>
+      <button type="button" class="google-btn" data-google-login>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        <span>ادامه با گوگل</span>
+      </button>
+      <p class="login-modal-error" data-login-error hidden>ورود انجام نشد. دوباره تلاش کن.</p>
+      <p class="login-modal-terms">با ورود، <a href="/terms/">شرایط استفاده</a> و <a href="/privacy/">سیاست حریم خصوصی</a> رو می‌پذیری.</p>
+    </div>
+  </div>
+

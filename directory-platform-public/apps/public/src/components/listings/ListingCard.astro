@@ -1,0 +1,62 @@
+---
+import { listingPath, type Listing } from "@directory/shared";
+import { categoryById, cityById, mediaById, mediaPublicPath } from "../../lib/content";
+
+interface Props {
+  listing: Listing;
+}
+const { listing } = Astro.props;
+const category = categoryById(listing.categoryId);
+const city = cityById(listing.cityId);
+const cover = mediaById(listing.coverMediaId);
+const typeLabel =
+  listing.type === "business"
+    ? "کسب‌وکار"
+    : listing.type === "place"
+      ? "مکان"
+      : "ابزار";
+---
+
+<article
+  class="card-hover group flex h-full flex-col overflow-hidden rounded-3xl bg-surface"
+>
+  {
+    cover ? (
+      <img
+        src={mediaPublicPath(cover)}
+        alt={cover.altText ?? listing.name}
+        width="640"
+        height="400"
+        loading="lazy"
+        decoding="async"
+        class="aspect-[8/5] w-full bg-surface-2 object-cover"
+      />
+    ) : (
+      <div
+        aria-hidden="true"
+        class="flex aspect-[8/5] w-full items-center justify-center bg-surface-2 text-display-lg font-extrabold text-muted"
+      >
+        {listing.name.slice(0, 1)}
+      </div>
+    )
+  }
+  <div class="flex flex-1 flex-col gap-2 p-4">
+    <p class="text-caption font-semibold text-accent-text">
+      {typeLabel}{category && <span class="text-muted"> · {category.name}</span>}
+      {city && <span class="text-muted"> · {city.name}</span>}
+    </p>
+    <h3 class="text-h3 font-semibold">
+      <a href={listingPath(listing)} class="rounded-full">
+        {listing.name}
+      </a>
+    </h3>
+    <p class="text-body-sm text-muted">{listing.summary}</p>
+    {
+      listing.verificationStatus === "checked" && (
+        <p class="mt-auto pt-2 text-caption font-semibold text-success">
+          اطلاعات بررسی‌شده
+        </p>
+      )
+    }
+  </div>
+</article>

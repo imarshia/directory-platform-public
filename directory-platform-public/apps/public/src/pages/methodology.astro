@@ -1,0 +1,129 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
+
+const steps = [
+  {
+    title: "شناسایی و انتخاب منابع",
+    body: "اطلاعات از منابع مختلفی مانند وب‌سایت رسمی کسب‌وکارها، مستندات محصولات، منابع معتبر آنلاین و سایر مراجع مرتبط جمع‌آوری می‌شوند. تلاش می‌کنم تا حد امکان از منابع اولیه و رسمی استفاده کنم.",
+  },
+  {
+    title: "بررسی و تطبیق اطلاعات",
+    body: "اطلاعات مهم، مانند مشخصات، خدمات، امکانات، موقعیت مکانی و شرایط استفاده، با منابع در دسترس تطبیق داده می‌شوند. در مواردی که امکان بررسی مستقل وجود داشته باشد، به یک منبع اکتفا نمی‌کنم.",
+  },
+  {
+    title: "ارزیابی کاربردی بودن محتوا",
+    body: "صرفاً جمع‌آوری اطلاعات برای انتشار کافی نیست. تلاش می‌کنم توضیحات به شکلی تنظیم شوند که به شناخت بهتر گزینه‌ها و تصمیم‌گیری آگاهانه‌تر کاربران کمک کنند.",
+  },
+  {
+    title: "بازبینی و به‌روزرسانی",
+    body: "اطلاعات کسب‌وکارها، ابزارهای دیجیتال و مکان‌ها ممکن است در طول زمان تغییر کنند. به همین دلیل، اطلاعات منتشرشده نیازمند بازبینی دوره‌ای هستند و در صورت شناسایی تغییرات یا دریافت اطلاعات معتبر جدید، اصلاح می‌شوند.",
+  },
+];
+
+const sources = [
+  { title: "تجربه مستقیم", body: "اطلاعاتی که بر اساس استفاده، بازدید یا بررسی شخصی تهیه شده‌اند." },
+  { title: "تحقیق و بررسی", body: "اطلاعاتی که با مطالعه منابع مختلف و تطبیق داده‌ها گردآوری شده‌اند." },
+  { title: "منابع رسمی", body: "اطلاعات منتشرشده توسط وب‌سایت یا مرجع رسمی مربوط به کسب‌وکار، محصول یا مکان." },
+  { title: "پیشنهادها و معرفی‌ها", body: "اطلاعاتی که از سوی کاربران یا منابع دیگر پیشنهاد شده‌اند و پیش از انتشار تا حد امکان بررسی می‌شوند." },
+];
+---
+
+<BaseLayout
+  title="روش بررسی اطلاعات | دایرکتوری"
+  description="اطلاعات هر مدخل پیش از انتشار از نظر منبع، صحت و کاربردی بودن بررسی می‌شود؛ مراحل بررسی و شفافیت درباره منابع اطلاعات در دایرکتوری."
+  canonicalPath="/methodology/"
+>
+  <div class="method-page">
+    <section class="method-hero">
+      <div class="container-home">
+        <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "روش بررسی اطلاعات" }]} />
+        <h1>روش بررسی اطلاعات</h1>
+        <p class="method-lead">
+          هدف من این است که اطلاعات منتشرشده در این دایرکتوری تا حد امکان دقیق،
+          کاربردی و قابل اتکا باشند. به همین دلیل، محتوا و اطلاعات هر مدخل پیش از
+          انتشار از نظر منبع، صحت و میزان کاربردی بودن بررسی می‌شوند.
+        </p>
+        <p class="method-lead">
+          فرایند بررسی بسته به نوع محتوا متفاوت است، اما معمولاً شامل این مراحل
+          می‌شود:
+        </p>
+      </div>
+    </section>
+
+    <section class="container-home method-body">
+      <div class="method-steps">
+        {steps.map((step, i) => (
+          <article class="method-step">
+            <span class="method-step-num">{["۱", "۲", "۳", "۴"][i]}</span>
+            <div>
+              <h2>{step.title}</h2>
+              <p>{step.body}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <section class="method-sources">
+        <h2>شفافیت درباره منابع اطلاعات</h2>
+        <p class="method-sources-lead">
+          تمام اطلاعات این دایرکتوری لزوماً حاصل تجربه یا آزمایش مستقیم من
+          نیستند. بسته به نوع محتوا، از روش‌های مختلفی برای بررسی استفاده
+          می‌کنم:
+        </p>
+        <div class="method-source-grid">
+          {sources.map((source) => (
+            <article class="method-source">
+              <h3>{source.title}</h3>
+              <p>{source.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="method-principle">
+        <h2>یک اصل مهم</h2>
+        <p>
+          تلاش می‌کنم میان اطلاعات تأییدشده، داده‌های گردآوری‌شده از منابع و
+          تجربه شخصی تفاوت قائل شوم. هدف این نیست که تمام مدخل‌ها را بدون نقص
+          معرفی کنم؛ هدفم این است که درباره آنچه منتشر می‌کنم شفاف باشم و
+          اطلاعات را در صورت امکان و با دسترسی به منابع معتبر به‌روز نگه دارم.
+        </p>
+        <p>
+          این دایرکتوری یک پروژه مستقل و در حال توسعه است و کیفیت اطلاعات آن نیز
+          همراه با توسعه پروژه به‌تدریج بهبود پیدا خواهد کرد.
+        </p>
+      </section>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .method-hero { background: #f9f9f9; padding: 56px 0 64px; }
+  .method-hero h1 { margin-top: 24px; font-size: 44px; line-height: 1.35; font-weight: 800; color: #191919; }
+  .method-lead { text-align: justify; margin-top: 16px; max-width: 800px; font-size: 18px; line-height: 1.95; color: #595957; }
+  .method-body { padding-block: 64px 80px; }
+  .method-steps { display: grid; gap: 20px; max-width: 880px; margin-inline: auto; }
+  .method-step { display: flex; gap: 20px; border: 1px solid #e6e8e8; border-radius: 12px; padding: 28px; background: #fff; }
+  .method-step-num { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fdf1ea; color: #c2410c; font-size: 19px; font-weight: 800; display: grid; place-items: center; }
+  .method-step h2 { font-size: 21px; font-weight: 700; color: #191919; }
+  .method-step p { text-align: justify; margin-top: 10px; font-size: 16px; line-height: 2; color: #3a3a38; }
+  .method-sources { margin-top: 72px; }
+  .method-sources > h2 { font-size: 30px; font-weight: 800; color: #191919; }
+  .method-sources-lead { text-align: justify; margin-top: 14px; max-width: 800px; font-size: 17px; line-height: 2; color: #3a3a38; }
+  .method-source-grid { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .method-source { border: 1px solid #e6e8e8; border-radius: 12px; padding: 26px; background: #fff; }
+  .method-source h3 { font-size: 19px; font-weight: 700; color: #191919; }
+  .method-source p { text-align: justify; margin-top: 10px; font-size: 15.5px; line-height: 1.95; color: #3a3a38; }
+  .method-principle { margin-top: 72px; border-radius: 12px; background: #fdf1ea; padding: 40px; }
+  .method-principle h2 { font-size: 28px; font-weight: 800; color: #191919; }
+  .method-principle p { text-align: justify; margin-top: 16px; max-width: 840px; font-size: 17px; line-height: 2.05; color: #3a3a38; }
+  @media (max-width: 767px) {
+    .method-hero { padding: 40px 0 48px; }
+    .method-hero h1 { font-size: 32px; }
+    .method-body { padding-block: 48px 64px; }
+    .method-step { padding: 22px; gap: 14px; }
+    .method-source-grid { grid-template-columns: 1fr; }
+    .method-principle { padding: 28px 20px; }
+  }
+</style>

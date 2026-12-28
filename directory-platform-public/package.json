@@ -1,0 +1,44 @@
+{
+  "devDependencies": {
+    "@directory/shared": "workspace:*",
+    "@types/node": "26.6.12",
+    "astro-eslint-parser": "3.2.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10.0.0"
+  },
+  "name": "directory-platform",
+  "packageManager": "pnpm@12.30.1",
+  "private": true,
+  "scripts": {
+    "build": "pnpm build:admin && pnpm build:public",
+    "build:admin": "pnpm --filter @directory/admin build",
+    "build:public": "pnpm --filter @directory/public build",
+    "dev:admin": "pnpm --filter @directory/admin dev",
+    "dev:api": "pnpm --filter @directory/api dev",
+    "dev:public": "pnpm --filter @directory/public dev",
+    "export:content": "tsx scripts/export-public-content.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "sync:media": "tsx scripts/sync-public-media.ts",
+    "update:github-stats": "tsx scripts/github-stats.ts",
+    "test": "vitest run",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "validate:content": "tsx scripts/validate-content.ts",
+    "test:concurrent-publish": "node scripts/test-concurrent-publish.mjs",
+    "test:concurrent-setup": "node scripts/test-concurrent-setup.mjs",
+    "write:redirects": "tsx scripts/write-redirects.ts"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

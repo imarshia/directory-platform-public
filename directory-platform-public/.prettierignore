@@ -1,0 +1,7 @@
+node_modules
+dist
+.astro
+.wrangler
+pnpm-lock.yaml
+DESIGN_SYSTEM.md
+apps/public/src/data/generated/public-content.json

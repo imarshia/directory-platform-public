@@ -1,0 +1,32 @@
+@import "@fontsource-variable/vazirmatn";
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@directory/design-tokens/global.css";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Rich article editor (TipTap) */
+.article-editor-content { --article-p-after:1.25rem; --article-h2-before:3rem; --article-h2-after:1.125rem; --article-h3-before:2.25rem; --article-h3-after:.875rem; line-height: 2; }
+.article-editor-content p{margin:0 0 var(--article-p-after)}
+.article-editor-content h2{margin:var(--article-h2-before) 0 var(--article-h2-after)}
+.article-editor-content h3{margin:var(--article-h3-before) 0 var(--article-h3-after)}
+
+.article-editor-content h2 { font-size: 1.5rem; font-weight: 800; }
+.article-editor-content h3 { font-size: 1.25rem; font-weight: 800; }
+.article-editor-content h4 { font-size: 1.1rem; font-weight: 700; }
+.article-editor-content ul { list-style: disc; padding-inline-start: 1.5em; }
+.article-editor-content ol { list-style: decimal; padding-inline-start: 1.5em; }
+.article-editor-content blockquote { border-inline-start: 3px solid var(--color-accent, #c2410c); padding-inline-start: 1em; opacity: .85; }
+.article-editor-content a { color: var(--color-accent, #c2410c); text-decoration: underline; }
+.article-editor-content img { max-width: 100%; height: auto; border-radius: 12px; }
+.article-editor-content img.ProseMirror-selectednode { outline: 2px solid var(--color-accent, #c2410c); }
+.article-editor-content table { border-collapse: collapse; width: 100%; table-layout: fixed; overflow: hidden; }
+.article-editor-content th, .article-editor-content td { border: 1px solid var(--color-border, #ddd); padding: 8px 12px; vertical-align: top; position: relative; }
+.article-editor-content th { background: rgba(127,127,127,.12); font-weight: 700; text-align: start; }
+.article-editor-content .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(194,65,12,.12); pointer-events: none; }
+.article-editor-content .column-resize-handle { position: absolute; inset-inline-end: -2px; top: 0; bottom: 0; width: 4px; background: var(--color-accent, #c2410c); pointer-events: none; }
+.article-editor-content code { background: rgba(127,127,127,.15); border-radius: 4px; padding: 0 .3em; }
+.article-editor-content pre { background: rgba(127,127,127,.12); border-radius: 8px; padding: 12px; direction: ltr; text-align: left; overflow-x: auto; }
+.article-editor-content hr { border: 0; border-top: 1px solid var(--color-border, #ddd); }

@@ -1,0 +1,44 @@
+---
+import { listingPath, type Listing } from "@directory/shared";
+import {
+  alternativeFor,
+  alternativesFor,
+  toolProfileFor,
+  toolSourcesFor,
+} from "../../lib/content";
+interface Props { listing: Listing }
+const { listing } = Astro.props;
+const p = toolProfileFor(listing.id);
+const sources = toolSourcesFor(listing.id);
+const alternatives = alternativesFor(listing.id);
+const reverse = alternativeFor(listing.id);
+const pricing = { free:"رایگان", freemium:"رایگان با امکانات پولی", paid:"پولی", free_trial:"دوره آزمایشی رایگان", usage_based:"پرداخت بر اساس مصرف", unknown:"نامشخص" };
+const iran = { available:"در دسترس", limited:"دسترسی محدود", unavailable:"در دسترس نیست", not_verified:"بررسی نشده" };
+const yesNo = (v:boolean|null|undefined)=>v===true?"بله":v===false?"خیر":"بررسی نشده";
+---
+{listing.type==="tool" && (
+<section aria-labelledby="tool-info" class="tool-detail-box tool-info-box">
+<h2 id="tool-info" class="tool-detail-box-title">اطلاعات ابزار و دسترسی از ایران</h2>
+{p ? <dl class="tool-info-grid">
+<div><dt class="text-muted">مدل قیمت‌گذاری</dt><dd>{pricing[p.pricingModel]}</dd></div>
+<div><dt class="text-muted">دسترسی از ایران</dt><dd>{iran[p.iranAvailability]}</dd></div>
+<div><dt class="text-muted">متن‌باز</dt><dd>{yesNo(p.isOpenSource)}{p.license && `، ${p.license}`}</dd></div>
+<div><dt class="text-muted">نصب روی سرور شخصی</dt><dd>{yesNo(p.selfHosting)}</dd></div>
+<div><dt class="text-muted">پشتیبانی فارسی</dt><dd>{yesNo(p.persianSupport)}</dd></div>
+<div><dt class="text-muted">API</dt><dd>{yesNo(p.apiAvailable)}</dd></div>
+{p.platforms.length>0 && <div><dt class="text-muted">پلتفرم‌ها</dt><dd dir="auto">{p.platforms.join("، ")}</dd></div>}
+{p.pricingNotes && <div><dt class="text-muted">توضیح قیمت</dt><dd>{p.pricingNotes}</dd></div>}
+{p.paymentAccessibility && <div><dt class="text-muted">پرداخت برای کاربر ایرانی</dt><dd>{p.paymentAccessibility}</dd></div>}
+{p.registrationLimitations && <div><dt class="text-muted">محدودیت ثبت‌نام</dt><dd>{p.registrationLimitations}</dd></div>}
+{p.iranNotes && <div><dt class="text-muted">توضیح دسترسی</dt><dd>{p.iranNotes}</dd></div>}
+{p.verificationStatus==="verified" && p.lastVerifiedAt && <div><dt class="text-muted">آخرین بررسی</dt><dd><time datetime={p.lastVerifiedAt}>{p.lastVerifiedAt.slice(0,10)}</time></dd></div>}
+</dl> : <p class="tool-detail-muted">اطلاعات ساخت‌یافته این ابزار هنوز بررسی نشده است.</p>}
+<div class="mt-4 flex flex-wrap gap-4 text-body-sm">
+{p?.documentationUrl && <a class="text-accent-text underline" href={p.documentationUrl} rel="noopener noreferrer">مستندات</a>}
+{p?.pricingUrl && <a class="text-accent-text underline" href={p.pricingUrl} rel="noopener noreferrer">صفحه قیمت‌گذاری</a>}
+{p?.repositoryUrl && <a class="text-accent-text underline" href={p.repositoryUrl} rel="noopener noreferrer">مخزن کد</a>}
+{alternatives.length>0 && <a class="text-accent-text underline" href={`/tools/${listing.slug}/alternatives/`}>جایگزین‌های {listing.name}</a>}
+</div>
+{sources.length>0 && <><h3 class="mt-6 font-semibold">منابع بررسی</h3><ul class="mt-2 space-y-2 text-body-sm">{sources.map(s=><li><a class="text-accent-text underline" href={s.url} rel="noopener noreferrer">{s.title}</a>{s.checkedAt && <span class="text-muted">، بررسی {s.checkedAt.slice(0,10)}</span>}</li>)}</ul></>}
+{reverse.length>0 && <p class="mt-4 text-body-sm">به‌عنوان جایگزین برای {reverse.map((t,i)=><>{i>0?"، ":""}<a class="text-accent-text underline" href={listingPath(t!)}>{t!.name}</a></>)} معرفی شده است.</p>}
+</section>)}

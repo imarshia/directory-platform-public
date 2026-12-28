@@ -1,0 +1,133 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
+---
+
+<BaseLayout
+  title="جستجو | دایرکتوری"
+  description="جستجو در کسب‌وکارها، ابزارها، مکان‌ها و مقاله‌های دایرکتوری."
+  canonicalPath="/search/"
+  noindex
+>
+  <div class="container-page py-10">
+    <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "جستجو" }]} />
+    <h1 class="mt-4 text-h1 font-bold">جستجو در دایرکتوری</h1>
+    <form id="search-form" role="search" class="mt-8 max-w-2xl">
+      <label for="search-input" class="sr-only">عبارت جستجو</label>
+      <div class="flex gap-2">
+        <input
+          id="search-input"
+          name="q"
+          type="search"
+          placeholder="دنبال چه کسب‌وکار، مکان یا ابزاری می‌گردی؟"
+          class="h-12 flex-1 rounded-full border border-border bg-field px-4 text-body text-foreground placeholder:text-muted"
+        />
+        <button
+          type="submit"
+          class="btn btn-primary h-12 px-6"
+        >
+          جستجو
+        </button>
+      </div>
+    </form>
+    <p id="search-status" class="mt-6 text-body-sm text-muted" role="status"></p>
+    <ul id="search-results" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></ul>
+    <noscript>
+      <p class="mt-6 text-body-sm text-muted">
+        برای جستجو جاوااسکریپت لازم است. می‌توانی از دسته‌بندی‌های صفحه اصلی شروع کنی.
+      </p>
+    </noscript>
+  </div>
+
+  <script>
+    import {
+      loadSearchIndex,
+      searchItems,
+      type SearchItem,
+    } from "../lib/search-client";
+
+    type Item = SearchItem;
+    const form = document.getElementById("search-form") as HTMLFormElement;
+    const input = document.getElementById("search-input") as HTMLInputElement;
+    const status = document.getElementById("search-status") as HTMLParagraphElement;
+    const results = document.getElementById("search-results") as HTMLUListElement;
+
+    const typeLabel: Record<string, string> = {
+      business: "کسب‌وکار",
+      place: "مکان",
+      tool: "ابزار",
+      article: "مقاله",
+      category: "دسته‌بندی",
+      city: "شهر",
+    };
+
+    function render(items: Item[], query: string) {
+      results.replaceChildren();
+      if (!query) {
+        status.textContent = "عبارتی بنویس تا در دایرکتوری جستجو کنیم.";
+        return;
+      }
+      if (items.length === 0) {
+        status.textContent = `برای «${query}» نتیجه‌ای پیدا نشد. عبارت کوتاه‌تری را امتحان کن.`;
+        return;
+      }
+      status.textContent = `${items.length} نتیجه برای «${query}»`;
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "card-hover block rounded-3xl bg-surface p-4";
+        const meta = document.createElement("p");
+        meta.className = "text-caption font-semibold text-accent-text";
+        const rating =
+          item.rating && item.reviewCount
+            ? `★ ${item.rating.toLocaleString("fa-IR")} (${item.reviewCount.toLocaleString("fa-IR")} نظر)`
+            : "";
+        meta.textContent = [typeLabel[item.type] ?? item.type, item.category, item.city, rating]
+          .filter(Boolean)
+          .join(" · ");
+        const heading = document.createElement("h2");
+        heading.className = "mt-2 text-h3 font-semibold";
+        const link = document.createElement("a");
+        link.href = item.url;
+        link.textContent = item.title;
+        heading.append(link);
+        const summary = document.createElement("p");
+        summary.className = "mt-2 text-body-sm text-muted";
+        summary.textContent = item.summary;
+        li.append(meta, heading, summary);
+        results.append(li);
+      }
+    }
+
+    async function runSearch(query: string) {
+      const q = query.trim();
+      if (!q) {
+        render([], "");
+        return;
+      }
+      status.textContent = "در حال جستجو...";
+      results.innerHTML = Array.from({ length: 6 }, () =>
+        '<li class="skeleton-card" aria-hidden="true"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></li>',
+      ).join("");
+      try {
+        const index = await loadSearchIndex();
+        render(searchItems(index, q, 50), q);
+      } catch {
+        status.textContent = "جستجو موقتا در دسترس نیست. کمی بعد دوباره امتحان کن.";
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const q = input.value.trim();
+      const url = new URL(window.location.href);
+      if (q) url.searchParams.set("q", q);
+      else url.searchParams.delete("q");
+      window.history.replaceState(null, "", url);
+      void runSearch(q);
+    });
+
+    const initial = new URLSearchParams(window.location.search).get("q") ?? "";
+    input.value = initial;
+    void runSearch(initial);
+  </script>
+</BaseLayout>

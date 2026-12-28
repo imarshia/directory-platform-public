@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.30.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Dependency audit (high and above)
+        run: pnpm audit --audit-level=high
+      - name: Secret scan (tracked source)
+        run: |
+          if grep -RInE "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)" apps packages scripts docs .github --exclude-dir=node_modules --exclude-dir=dist; then
+            echo "::error::Possible committed secret found. Remove it and rotate the credential."
+            exit 1
+          fi
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Validate committed content snapshot
+        run: pnpm validate:content
+      - name: Build admin
+        run: pnpm build:admin
+
+      # Genuine concurrent first-admin setup test: production Worker
+      # endpoint in Miniflare against a fresh local D1 with real
+      # migrations. Runs after the admin build because the Worker serves
+      # the admin assets. Local Miniflare only; no Cloudflare account,
+      # remote D1, or deployment is involved.
+      - name: Concurrent first-admin setup test (local Miniflare/D1)
+        timeout-minutes: 5
+        run: pnpm test:concurrent-setup
+      - name: Concurrent publish test (local Miniflare/D1)
+        timeout-minutes: 5
+        run: pnpm test:concurrent-publish
+      - name: Build public site
+        run: pnpm build:public
+      - name: Validate Worker bundles (dry run, no deploy)
+        run: |
+          pnpm --filter @directory/api exec wrangler deploy --dry-run --outdir /tmp/api-dry-run
+          pnpm --filter @directory/public exec wrangler deploy --dry-run --outdir /tmp/public-dry-run

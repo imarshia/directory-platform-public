@@ -1,0 +1,32 @@
+{
+  "dependencies": {
+    "@astrojs/react": "7.1.10",
+    "@astrojs/sitemap": "3.7.8",
+    "@directory/design-tokens": "workspace:*",
+    "@directory/shared": "workspace:*",
+    "@fontsource-variable/vazirmatn": "5.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.3",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "wrangler": "4.176.0"
+  },
+  "name": "@directory/public",
+  "private": true,
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "typecheck": "astro check"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

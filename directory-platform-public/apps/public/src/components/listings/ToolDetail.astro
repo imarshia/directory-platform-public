@@ -1,0 +1,521 @@
+---
+import {
+  listingPath,
+  toolDetailMetaDefaults,
+  type Listing,
+} from "@directory/shared";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../layout/Breadcrumbs.astro";
+import FinalCta from "../layout/FinalCta.astro";
+import AlternativeCard from "./AlternativeCard.astro";
+import ToolLongDescription from "./ToolLongDescription.astro";
+import ToolQaSection from "./ToolQaSection.astro";
+import ReviewForm from "../react/ReviewForm";
+import {
+  alternativeFor,
+  alternativesFor,
+  categoryById,
+  mediaById,
+  mediaPublicPath,
+  relatedTools,
+  reviewAggregateForListing,
+  reviewsForListing,
+  toolProfileFor,
+} from "../../lib/content";
+
+/**
+ * Tool detail page (/tools/{slug}/) per Arshia's Figma frame
+ * (Blog.svg, 1440x3316, received 2026-12-27): breadcrumb, logo +
+ * 48px name + category chip, summary, «جایگزین … برای» chips with the
+ * replaced tools' real logos, orange visit button, product
+ * screenshot (800x431), long description, back-to-alternatives link,
+ * then «موارد مرتبط» with the exact same AlternativeCard used on the
+ * alternatives listing. The 331px sidebar is the stats box (GitHub
+ * stars big on top, dotted-leader rows, tiny last-update date).
+ * Every border on this page is the very light #e6e8e8 from the frame.
+ * The screenshot is panel-managed: attributes.screenshotMediaId,
+ * picked in the tool form from the media library; when none is set
+ * the section simply does not render (no placeholder).
+ */
+interface Props {
+  listing: Listing;
+}
+const { listing } = Astro.props;
+const profile = toolProfileFor(listing.id);
+const category = categoryById(listing.categoryId);
+const logo = mediaById(listing.coverMediaId);
+const attrs = listing.attributes ?? {};
+const attrText = (key: string): string | undefined => {
+  const value = attrs[key];
+  return value === null || value === undefined || value === ""
+    ? undefined
+    : String(value);
+};
+const screenshot = mediaById(attrText("screenshotMediaId"));
+const replaces = alternativeFor(listing.id).filter(Boolean) as Listing[];
+const related = relatedTools(listing, 6);
+const reviews = reviewsForListing(listing.id);
+const aggregate = reviewAggregateForListing(listing.id);
+const apiBaseUrl = import.meta.env.PUBLIC_API_BASE_URL as string | undefined;
+const stars = (rating: number) =>
+  "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating));
+
+const isIranian =
+  attrText("kind") === "ir" || /ایران|iran/i.test(profile?.originCountry ?? "");
+const isOpenSource = profile?.isOpenSource === true;
+const rawChip = attrText("chip") ?? attrText("category") ?? category?.name;
+// «AI» badge beside the name (Arshia's frame) for AI tools only: explicit
+// isAi attribute (set for the 49 wave-1 AI seeds at import / description
+// refresh), or an AI category label as fallback for older records.
+const isAi =
+  attrs.isAi === true ||
+  attrs.isAi === "true" ||
+  /هوش مصنوعی/.test(attrText("category") ?? "") ||
+  /هوش مصنوعی/.test(category?.name ?? "");
+// Frame chip is a short label («AI»); long Persian category names would
+// break the title row, so fall back to the kind label past 24 chars.
+const chipLabel = isAi
+  ? "AI"
+  : rawChip && rawChip.length <= 24
+    ? rawChip
+    : isIranian
+      ? "ایرانی"
+      : isOpenSource
+        ? "متن‌باز"
+        : rawChip;
+const replacesLabel = isIranian
+  ? "جایگزین ایرانی برای:"
+  : isOpenSource
+    ? "جایگزین متن‌باز برای:"
+    : "جایگزین برای:";
+// Default meta carries the alternative relation («جایگزین متن‌باز
+// ChatGPT»); a panel-set meta title/description still wins.
+const metaDefaults = toolDetailMetaDefaults({
+  name: listing.name,
+  summary: listing.summary,
+  replacesName: replaces[0]?.name,
+  kindLabel: isIranian ? "ایرانی" : isOpenSource ? "متن‌باز" : undefined,
+  hasAlternatives: alternativesFor(listing.id).length > 0,
+});
+
+const repoLabel = profile?.repositoryUrl
+  ? profile.repositoryUrl.replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\/$/, "")
+  : undefined;
+
+interface StatRow {
+  label: string;
+  value: string;
+  icon: string;
+  href?: string;
+  ltr?: boolean;
+}
+// Lucide icon paths (lucide-react 1.94.0, ISC), inlined stroke style
+// matching Arshia's frame rows: 16px, stroke currentColor.
+const iconPaths: Record<string, string> = {
+  star: "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>",
+  clock: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>",
+  history: "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
+  tag: "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
+  copyright: "<path d=\"M15 9.354a4 4 0 1 0 0 5.292\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>",
+  branch: "<path d=\"M15 6a9 9 0 0 0-9 9V3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/>",
+  sparkles: "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>",
+};
+const statRows: StatRow[] = [];
+const pushRow = (row: StatRow | undefined) => {
+  if (row && row.value) statRows.push(row);
+};
+const githubStars = attrText("githubStars");
+pushRow(
+  attrText("lastCommit") ?? attrText("lastUpdate")
+    ? {
+        label: "آخرین کامیت",
+        value: (attrText("lastCommit") ?? attrText("lastUpdate"))!,
+        icon: "clock",
+      }
+    : undefined,
+);
+pushRow(
+  attrText("repoAge")
+    ? { label: "سن مخزن", value: attrText("repoAge")!, icon: "history" }
+    : undefined,
+);
+pushRow(
+  attrText("version")
+    ? { label: "نسخه", value: attrText("version")!, icon: "tag", ltr: true }
+    : undefined,
+);
+pushRow(
+  profile?.license
+    ? { label: "لایسنس", value: profile.license, icon: "copyright", ltr: true }
+    : undefined,
+);
+pushRow(
+  repoLabel && profile?.repositoryUrl
+    ? {
+        label: "مخزن",
+        value: repoLabel,
+        icon: "branch",
+        href: profile.repositoryUrl,
+        ltr: true,
+      }
+    : undefined,
+);
+const visibleStatRows = statRows;
+const faDate = (value: string) =>
+  new Intl.DateTimeFormat("fa-IR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+const updatedLabel = faDate(listing.updatedAt);
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: listing.name,
+    description: listing.summary,
+    url: new URL(listingPath(listing), "https://arshiasdrl.ir").href,
+    ...(listing.websiteUrl ? { sameAs: [listing.websiteUrl] } : {}),
+    ...(profile?.platforms.length
+      ? { operatingSystem: profile.platforms.join(", ") }
+      : {}),
+    ...(category ? { applicationCategory: category.name } : {}),
+    ...(screenshot
+      ? {
+          screenshot: new URL(
+            mediaPublicPath(screenshot),
+            "https://arshiasdrl.ir",
+          ).href,
+        }
+      : {}),
+    ...(aggregate && reviews.length > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: aggregate.averageRating,
+            reviewCount: aggregate.reviewCount,
+          },
+        }
+      : {}),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "خانه", item: "https://arshiasdrl.ir/" },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "جایگزین‌ها",
+        item: "https://arshiasdrl.ir/alternatives/",
+      },
+      { "@type": "ListItem", position: 3, name: listing.name },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={listing.metaTitle ?? metaDefaults.metaTitle}
+  description={listing.metaDescription ?? metaDefaults.metaDescription}
+  canonicalPath={listing.canonicalUrl ?? listingPath(listing)}
+  noindex={listing.noindex}
+  ogImage={screenshot ? mediaPublicPath(screenshot) : undefined}
+  jsonLd={jsonLd}
+>
+  <article class="tool-detail">
+    <div class="tool-detail-container">
+      <div class="tool-detail-layout">
+        <div class="tool-detail-main">
+          <Breadcrumbs
+            items={[
+              { label: "خانه", href: "/" },
+              { label: "جایگزین‌ها", href: "/alternatives/" },
+            ]}
+          />
+
+          <div class="tool-detail-head">
+            {
+              logo ? (
+                <img
+                  class="tool-detail-logo"
+                  src={mediaPublicPath(logo)}
+                  alt={`لوگوی ${listing.name}`}
+                  width="80"
+                  height="80"
+                  loading="eager"
+                  decoding="async"
+                />
+              ) : (
+                <span class="tool-detail-logo tool-detail-logo-fallback" aria-hidden="true">
+                  {listing.name.slice(0, 1)}
+                </span>
+              )
+            }
+            <h1 class="tool-detail-title">{listing.name}</h1>
+            {
+              chipLabel && (
+                <span class="tool-detail-chip">
+                  {isAi ? (
+                    /* Arshia's bot.svg, used exactly as sent (14x14,
+                       stroke #2B302F, stroke-width 1.33333). */
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 14 14"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M7.0013 4.66683V2.3335H4.66797M1.16797 8.16683H2.33464M11.668 8.16683H12.8346M8.7513 7.5835V8.75016M5.2513 7.5835V8.75016M3.5013 4.66683H10.5013C11.1456 4.66683 11.668 5.18916 11.668 5.8335V10.5002C11.668 11.1445 11.1456 11.6668 10.5013 11.6668H3.5013C2.85697 11.6668 2.33464 11.1445 2.33464 10.5002V5.8335C2.33464 5.18916 2.85697 4.66683 3.5013 4.66683Z"
+                        stroke-width="1.33333"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke="#2B302F"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      set:html={iconPaths.sparkles}
+                    />
+                  )}
+                  {chipLabel}
+                </span>
+              )
+            }
+          </div>
+
+          <p class="tool-detail-summary">{listing.summary}</p>
+
+          {
+            replaces.length > 0 && (
+              <div class="tool-detail-replaces">
+                <p class="tool-detail-replaces-label">{replacesLabel}</p>
+                <ul class="tool-detail-replaces-list">
+                  {replaces.map((replaced) => {
+                    const replacedLogo = mediaById(replaced.coverMediaId);
+                    return (
+                      <li>
+                        <a href={`/tools/${replaced.slug}/alternatives/`}>
+                          {replacedLogo && (
+                            <img
+                              src={mediaPublicPath(replacedLogo)}
+                              alt=""
+                              width="24"
+                              height="24"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          )}
+                          <span dir="auto">{replaced.name}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )
+          }
+
+          {
+            listing.websiteUrl && (
+              <div class="tool-detail-actions">
+                {listing.websiteUrl && (
+                  <a
+                    class="tool-detail-cta"
+                    href={listing.websiteUrl}
+                    rel="noopener noreferrer nofollow"
+                  >
+                    مشاهده {listing.name}
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m12 19-7-7 7-7" />
+                      <path d="M19 12H5" />
+                    </svg>
+                  </a>
+                )}
+              </div>
+            )
+          }
+
+          {
+            screenshot && (
+              <figure class="tool-detail-screenshot">
+                <a href={mediaPublicPath(screenshot)} aria-label={`اسکرین‌شات بزرگ محیط ${listing.name}`}>
+                  <img
+                    src={mediaPublicPath(screenshot)}
+                    alt={screenshot.altText ?? `اسکرین‌شات محیط ${listing.name}`}
+                    width="800"
+                    height="431"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </a>
+              </figure>
+            )
+          }
+
+          <ToolLongDescription listing={listing} />
+          <a class="tool-detail-back" href="/alternatives/">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+            بازگشت به جایگزین‌ها
+          </a>
+          <hr class="tool-detail-rule" />
+        </div>
+
+        <aside class="tool-detail-sidebar">
+          <div class="tool-detail-stats">
+            {
+              githubStars && (
+                <div class="tool-detail-stat-row tool-detail-stat-big">
+                  <span class="tool-detail-stat-label">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      set:html={iconPaths.star}
+                    />
+                    امتیاز در گیت‌هاب
+                  </span>
+                  <span class="tool-detail-stat-dots" aria-hidden="true" />
+                  <span class="tool-detail-stat-value" dir="ltr">
+                    {Number.isFinite(Number(githubStars))
+                      ? Number(githubStars).toLocaleString("en-US")
+                      : githubStars}
+                  </span>
+                </div>
+              )
+            }
+            {
+              visibleStatRows.map((row) => (
+                <div class="tool-detail-stat-row">
+                  <span class="tool-detail-stat-label">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      set:html={iconPaths[row.icon]}
+                    />
+                    {row.label}
+                  </span>
+                  <span class="tool-detail-stat-dots" aria-hidden="true" />
+                  {row.href ? (
+                    <a
+                      class="tool-detail-stat-value tool-detail-stat-link"
+                      href={row.href}
+                      rel="noopener noreferrer nofollow"
+                      dir={row.ltr ? "ltr" : undefined}
+                    >
+                      {row.value}
+                    </a>
+                  ) : (
+                    <span class="tool-detail-stat-value" dir={row.ltr ? "ltr" : undefined}>
+                      {row.value}
+                    </span>
+                  )}
+                </div>
+              ))
+            }
+            <p class="tool-detail-updated">
+              آخرین آپدیت: <time datetime={listing.updatedAt}>{updatedLabel}</time>
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      {
+        related.length > 0 && (
+          <section aria-labelledby="tool-related-title" class="tool-detail-related">
+            <h2 id="tool-related-title" class="tool-detail-related-title">
+              موارد مرتبط
+            </h2>
+            <div class="alt-grid tool-detail-related-grid">
+              {related.map((tool) => (
+                <AlternativeCard tool={tool} />
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+          <section aria-labelledby="tool-reviews-title" class="tool-detail-box">
+            <h2 id="tool-reviews-title" class="tool-detail-box-title">نظرها و امتیاز کاربران</h2>
+            {
+              aggregate && reviews.length > 0 ? (
+                <>
+                  <p class="tool-detail-rating">
+                    <span dir="ltr" aria-hidden="true">{stars(aggregate.averageRating)}</span>{" "}
+                    <span dir="ltr">{aggregate.averageRating}</span> از ۵، بر اساس{" "}
+                    {aggregate.reviewCount} نظر تاییدشده
+                  </p>
+                  <ul class="tool-detail-reviews">
+                    {reviews.map((review) => (
+                      <li>
+                        <p class="tool-detail-review-head">
+                          {review.authorName}{" "}
+                          <span dir="ltr" aria-label={`${review.rating} از ۵`}>
+                            {stars(review.rating)}
+                          </span>
+                        </p>
+                        <p class="tool-detail-review-body">{review.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p class="tool-detail-muted">هنوز نظر تاییدشده‌ای ثبت نشده است.</p>
+              )
+            }
+            <ReviewForm client:load listingId={listing.id} apiBaseUrl={apiBaseUrl} />
+          </section>
+
+      <ToolQaSection listingId={listing.id} listingName={listing.name} pageType="tool" />
+    </div>
+  </article>
+  <FinalCta />
+</BaseLayout>

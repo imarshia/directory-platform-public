@@ -1,0 +1,106 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
+---
+
+<BaseLayout
+  title="درباره من | دایرکتوری"
+  description="چرا این دایرکتوری را ساختم؟ ترکیب ساخت یک محصول واقعی و تمرین عملی سئو؛ آزمایشگاه عملی برای کشف کسب‌وکارها، ابزارها و مکان‌های ایران."
+  canonicalPath="/about/"
+>
+  <div class="about-page">
+    <section class="about-hero">
+      <div class="container-home">
+        <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "درباره من" }]} />
+        <h1>چرا این دایرکتوری را ساختم؟</h1>
+        <p class="about-lead">
+          این پروژه از ترکیب دو علاقه و هدف شکل گرفت: ساخت یک محصول واقعی و تمرین
+          عملی سئو.
+        </p>
+      </div>
+    </section>
+
+    <section class="container-home about-body">
+      <div class="about-cards">
+        <article class="about-card">
+          <span class="about-card-num">۰۱</span>
+          <h2>بهتر کردن تجربه پیدا کردن اطلاعات</h2>
+          <p>
+            از یک طرف، همیشه برایم جالب بوده که چطور می‌توان تجربه پیدا کردن
+            اطلاعات در اینترنت را بهتر کرد. بارها با این مسئله روبه‌رو شدم که
+            پیدا کردن یک کسب‌وکار مناسب، یک ابزار دیجیتال کاربردی یا حتی یک مکان
+            خوب در یک شهر، گاهی بیشتر از چیزی که باید زمان می‌برد. اطلاعات در
+            اینترنت وجود دارند، اما اغلب میان وب‌سایت‌های مختلف، شبکه‌های
+            اجتماعی و منابع پراکنده پخش شده‌اند.
+          </p>
+        </article>
+        <article class="about-card">
+          <span class="about-card-num">۰۲</span>
+          <h2>یادگیری سئو در یک محیط واقعی</h2>
+          <p>
+            از طرف دیگر، می‌خواستم سئو را فراتر از مطالعه مقالات، دیدن دوره‌ها و
+            اجرای پروژه‌های دیگران یاد بگیرم. به یک پروژه مستقل نیاز داشتم تا
+            بتوانم تمام مراحل سئو را در یک محیط واقعی تجربه کنم؛ از تحقیق کلمات
+            کلیدی و طراحی معماری اطلاعات گرفته تا تولید محتوا، لینک‌سازی داخلی،
+            سئوی تکنیکال، بررسی داده‌های سرچ کنسول و تحلیل رفتار کاربران.
+          </p>
+        </article>
+      </div>
+
+      <div class="about-prose">
+        <p>
+          به همین دلیل تصمیم گرفتم به‌جای ساخت یک وب‌سایت آزمایشی ساده، محصولی
+          بسازم که واقعاً برای کاربران کاربرد داشته باشد و بتوانم در بلندمدت آن
+          را توسعه دهم.
+        </p>
+        <p>
+          این دایرکتوری برای من هم یک پروژه تمرینی و آزمایشگاه عملی سئو است و هم
+          تلاشی برای ساخت یک منبع کاربردی جهت کشف کسب‌وکارها، ابزارهای دیجیتال و
+          مکان‌های مختلف در ایران.
+        </p>
+      </div>
+
+      <section class="about-closing">
+        <h2>هدف این مسیر</h2>
+        <p>
+          می‌خواهم آموخته‌هایم را در عمل آزمایش کنم، نتایج را با داده‌های واقعی
+          بسنجم و بر اساس آن‌ها محصول را بهبود بدهم. در عین حال، هدفم این است که
+          خروجی این مسیر صرفاً یک تجربه شخصی نباشد و برای کاربران هم ارزش واقعی
+          ایجاد کند.
+        </p>
+        <div class="about-actions">
+          <a href="/articles/" class="btn-register about-btn">خواندن مقاله‌ها</a>
+          <a href="/alternatives/" class="btn-login about-btn">دیدن جایگزین‌ها</a>
+        </div>
+      </section>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-hero { background: #f9f9f9; padding: 56px 0 64px; }
+  .about-hero h1 { margin-top: 24px; font-size: 44px; line-height: 1.35; font-weight: 800; color: #191919; }
+  .about-lead { text-align: justify; margin-top: 16px; max-width: 720px; font-size: 19px; line-height: 1.9; color: #595957; }
+  .about-body { padding-block: 64px 80px; }
+  .about-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .about-card { border: 1px solid #e6e8e8; border-radius: 12px; padding: 32px; background: #fff; }
+  .about-card-num { font-size: 15px; font-weight: 800; color: #c2410c; }
+  .about-card h2 { margin-top: 12px; font-size: 23px; line-height: 1.5; font-weight: 700; color: #191919; }
+  .about-card p { text-align: justify; margin-top: 14px; font-size: 16px; line-height: 2; color: #3a3a38; }
+  .about-prose { max-width: 800px; margin: 56px auto 0; display: grid; gap: 20px; }
+  .about-prose p { text-align: justify; font-size: 17px; line-height: 2.05; color: #262624; }
+  .about-closing { margin-top: 64px; border-radius: 12px; background: #fdf1ea; padding: 40px; text-align: center; }
+  .about-closing h2 { font-size: 28px; font-weight: 800; color: #191919; }
+  .about-closing p { text-align: justify; margin: 16px auto 0; max-width: 760px; font-size: 17px; line-height: 2.05; color: #3a3a38; }
+  .about-actions { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .about-btn { display: inline-flex; width: auto; padding-inline: 24px; }
+  @media (max-width: 767px) {
+    .about-hero { padding: 40px 0 48px; }
+    .about-hero h1 { font-size: 32px; }
+    .about-lead { font-size: 17px; }
+    .about-body { padding-block: 48px 64px; }
+    .about-cards { grid-template-columns: 1fr; }
+    .about-card { padding: 24px; }
+    .about-closing { padding: 28px 20px; }
+  }
+</style>

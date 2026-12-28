@@ -1,0 +1,42 @@
+/*
+ * Shared design tokens with the admin dark theme.
+ * The public site imports light.css only and has no dark mode.
+ */
+@import "./light.css";
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191919;
+  --foreground: #f5f2ef;
+  --surface: #262624;
+  --surface-2: #2e2e2c;
+  --surface-secondary: #2e2e2c;
+  --muted: #6b6b6a;
+  --border: #3a3a38;
+  --accent: #c2410c;
+  --accent-foreground: #ffffff;
+  --accent-hover: #9a3412;
+  --accent-soft: #431407;
+  --accent-text: #fdba74;
+  --field: #262624;
+  --field-background: #262624;
+  --field-hover: #2e2e2c;
+  --field-focus: #262624;
+  --focus: #fdba74;
+  --danger: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #7dd3fc;
+}
+
+@media print {
+  [data-theme="dark"] {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #191919;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --muted: #444444;
+    --border: #dddddd;
+  }
+}

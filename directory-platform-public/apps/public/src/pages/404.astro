@@ -1,0 +1,104 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="صفحه پیدا نشد | دایرکتوری"
+  description="این صفحه در دایرکتوری وجود ندارد یا جابه‌جا شده است."
+  noindex
+>
+  <section class="not-found" dir="ltr">
+    <h1 class="not-found-title">Oops!</h1>
+    <p class="not-found-subtitle">You are lost</p>
+    <img
+      class="not-found-illustration"
+      src="/404-illustration.svg"
+      alt="صندوق پستی و پاکت‌های نامه"
+      width="925"
+      height="629"
+      loading="eager"
+      decoding="async"
+    />
+    <a class="not-found-home" href="/">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </svg>
+      Go Home
+    </a>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    background: #f9f9f9;
+    padding: 72px 16px 88px;
+    text-align: center;
+    color: #000;
+  }
+  .not-found-title {
+    margin: 0;
+    font-size: 64px;
+    line-height: 1.1;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+  }
+  .not-found-subtitle {
+    margin: 16px 0 0;
+    font-size: 24px;
+    line-height: 1.4;
+    font-weight: 800;
+  }
+  .not-found-illustration {
+    display: block;
+    width: min(925px, 100%);
+    height: auto;
+    margin: 20px auto 0;
+  }
+  .not-found-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #000;
+    font-size: 20px;
+    line-height: 1.4;
+    font-weight: 400;
+    color: #000;
+    transition: color 150ms, border-color 150ms;
+  }
+  .not-found-home:hover {
+    color: #c2410c;
+    border-bottom-color: #c2410c;
+  }
+  @media (max-width: 767px) {
+    .not-found {
+      padding: 48px 16px 64px;
+    }
+    .not-found-title {
+      font-size: 48px;
+    }
+    .not-found-subtitle {
+      margin-top: 12px;
+      font-size: 20px;
+    }
+    .not-found-illustration {
+      margin-top: 16px;
+    }
+    .not-found-home {
+      margin-top: 24px;
+      font-size: 18px;
+    }
+  }
+</style>

@@ -1,0 +1,81 @@
+---
+import ToolQaForm from "../react/ToolQaForm";
+import { qaForTool } from "../../lib/content";
+import type { ToolQa } from "@directory/shared";
+
+/**
+ * Moderated Q&A thread for tool detail and alternatives pages.
+ * Approved messages render statically (SEO); ToolQaForm island handles
+ * sign-in + posting. Kept self-contained so the Figma redesign can
+ * restyle this one component.
+ */
+interface Props {
+  listingId: string;
+  listingName: string;
+  pageType: "tool" | "alternatives";
+}
+const { listingId, listingName, pageType } = Astro.props;
+const items = qaForTool(listingId, pageType);
+const apiBaseUrl = import.meta.env.PUBLIC_API_BASE_URL as string | undefined;
+
+const byParent = new Map<string | null, ToolQa[]>();
+for (const item of items) {
+  const key = item.parentId && items.some((x) => x.id === item.parentId) ? item.parentId : null;
+  byParent.set(key, [...(byParent.get(key) ?? []), item]);
+}
+const roots = byParent.get(null) ?? [];
+const fmt = (d: string) =>
+  new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
+
+// Flatten depth-first; visual indent caps at 2 levels.
+interface Flat { item: ToolQa; depth: number }
+const flat: Flat[] = [];
+const walk = (list: ToolQa[], depth: number) => {
+  for (const item of list) {
+    flat.push({ item, depth: Math.min(depth, 2) });
+    walk(byParent.get(item.id) ?? [], depth + 1);
+  }
+};
+walk(roots, 0);
+---
+
+<section class="tool-qa" aria-labelledby="tool-qa-title">
+  <h2 id="tool-qa-title" class="tool-qa-title">پرسش و پاسخ درباره {listingName}</h2>
+  <p class="tool-qa-intro">سوالت رو بپرس یا به پرسش بقیه جواب بده. پیام‌ها بعد از تایید منتشر می‌شن.</p>
+  <ToolQaForm client:load listingId={listingId} pageType={pageType} apiBaseUrl={apiBaseUrl} />
+  {flat.length === 0 ? (
+    <p class="tool-qa-empty">هنوز پرسشی ثبت نشده. اولین سوال رو تو بپرس.</p>
+  ) : (
+    <div class="tool-qa-thread">
+      {flat.map(({ item, depth }) => (
+        <article class={`tool-qa-item depth-${depth}`} id={`qa-${item.id}`}>
+          <div class="blog-comment-head">
+            {item.authorImage
+              ? <img class="blog-avatar" src={item.authorImage} alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer" />
+              : <span class="blog-avatar" aria-hidden="true">{item.displayName.slice(0, 1)}</span>}
+            <div>
+              <p class="blog-comment-name">{item.displayName}</p>
+              <p class="blog-comment-meta"><time datetime={item.createdAt}>{fmt(item.createdAt)}</time></p>
+            </div>
+          </div>
+          <p class="blog-comment-body">{item.body}</p>
+          <button
+            type="button"
+            class="tool-qa-reply-btn"
+            data-qa-reply={item.id}
+            data-qa-reply-name={item.displayName}
+          >پاسخ دادن</button>
+        </article>
+      ))}
+    </div>
+  )}
+</section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-qa-reply]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("tool-qa-reply", {
+        detail: { parentId: btn.dataset.qaReply, parentName: btn.dataset.qaReplyName },
+      }));
+    });
+  });
+</script>

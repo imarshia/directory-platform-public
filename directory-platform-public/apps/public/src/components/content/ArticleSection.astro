@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ArticleList from "./ArticleList.astro";
+import { articlesForSection } from "../../lib/content";
+import type { ListingType } from "@directory/shared";
+
+interface Props {
+  type: ListingType;
+  title: string;
+  heading: string;
+  description: string;
+  path: string;
+}
+const { type, title, heading, description, path } = Astro.props;
+const articles = articlesForSection(type);
+---
+<BaseLayout title={title} description={description} canonicalPath={path}>
+  <ArticleList
+    heading={heading}
+    subtitle={description}
+    breadcrumbLabel={heading}
+    articles={articles}
+    emptyText="هنوز مقاله‌ای در این بخش منتشر نشده است."
+  />
+</BaseLayout>

@@ -1,0 +1,80 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
+---
+
+<BaseLayout
+  title="تماس با من | دایرکتوری"
+  description="برای پیشنهاد اصلاح اطلاعات، معرفی کسب‌وکار، ابزار یا مکان، یا هر بازخوردی درباره دایرکتوری با من در تماس باش."
+  canonicalPath="/contact/"
+>
+  <div class="contact-page">
+    <section class="contact-hero">
+      <div class="container-home">
+        <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "تماس با من" }]} />
+        <h1>تماس با من</h1>
+        <p class="contact-lead">
+          اگر اطلاعاتی در یک صفحه اشتباه یا قدیمی است، یا کسب‌وکار، ابزار یا مکانی
+          را می‌شناسی که جایش در دایرکتوری خالی است، برایم بنویس. پیشنهادها بررسی
+          می‌شوند و در صورت تأیید منتشر می‌شوند.
+        </p>
+      </div>
+    </section>
+
+    <section class="container-home contact-body">
+      <div class="contact-cards">
+        <a class="contact-card" href="mailto:sadrarshiya@gmail.com">
+          <span class="contact-card-label">ایمیل</span>
+          <span class="contact-card-value" dir="ltr">sadrarshiya@gmail.com</span>
+          <span class="contact-card-hint">برای پیشنهادها و اصلاح اطلاعات، ایمیل بهترین راه است.</span>
+        </a>
+        <a class="contact-card" href="tel:+989109248780">
+          <span class="contact-card-label">شماره تماس</span>
+          <span class="contact-card-value" dir="ltr">0910 924 8780</span>
+          <span class="contact-card-hint">برای موضوع‌های فوری می‌توانی تماس بگیری.</span>
+        </a>
+        <a class="contact-card" href="https://t.me/arshiasdrl" target="_blank" rel="noopener">
+          <span class="contact-card-label">تلگرام</span>
+          <span class="contact-card-value" dir="ltr">@arshiasdrl</span>
+          <span class="contact-card-hint">برای پیام سریع می‌توانی در تلگرام بنویسی.</span>
+        </a>
+      </div>
+
+      <section class="contact-topics">
+        <h2>درباره چه موضوع‌هایی می‌توانی بنویسی؟</h2>
+        <ul>
+          <li><strong>اصلاح اطلاعات:</strong> قیمت، مشخصات یا اطلاعاتی در یک مقاله اشتباه یا قدیمی شده است.</li>
+          <li><strong>معرفی گزینه جدید:</strong> کسب‌وکار، ابزار یا مکانی می‌شناسی که باید در یک مقاله یا بخش جایگزین‌ها باشد.</li>
+          <li><strong>پیشنهاد موضوع:</strong> موضوعی هست که دوست داری درباره‌اش مقاله مقایسه‌ای نوشته شود.</li>
+          <li><strong>بازخورد:</strong> هر نظر یا پیشنهادی برای بهتر شدن دایرکتوری داری.</li>
+        </ul>
+      </section>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .contact-hero { background: #f9f9f9; padding: 56px 0 64px; }
+  .contact-hero h1 { margin-top: 24px; font-size: 44px; line-height: 1.35; font-weight: 800; color: #191919; }
+  .contact-lead { text-align: justify; margin-top: 16px; max-width: 760px; font-size: 18px; line-height: 1.95; color: #595957; }
+  .contact-body { padding-block: 64px 80px; }
+  .contact-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .contact-card { display: grid; gap: 8px; border: 1px solid #e6e8e8; border-radius: 12px; padding: 32px; background: #fff; text-decoration: none; transition: border-color .2s; }
+  .contact-card:hover { border-color: #ea580c; }
+  .contact-card-label { font-size: 14px; font-weight: 700; color: #c2410c; }
+  .contact-card-value { font-size: 24px; font-weight: 800; color: #191919; text-align: right; }
+  .contact-card-hint { font-size: 15px; line-height: 1.8; color: #595957; }
+  .contact-topics { margin: 64px auto 0; max-width: 800px; }
+  .contact-topics h2 { font-size: 26px; font-weight: 800; color: #191919; }
+  .contact-topics ul { margin-top: 20px; display: grid; gap: 14px; padding: 0; list-style: none; }
+  .contact-topics li { text-align: justify; font-size: 16px; line-height: 1.95; color: #3a3a38; padding-right: 20px; position: relative; }
+  .contact-topics li::before { content: ""; position: absolute; right: 0; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: #ea580c; }
+  @media (max-width: 767px) {
+    .contact-hero { padding: 40px 0 48px; }
+    .contact-hero h1 { font-size: 32px; }
+    .contact-body { padding-block: 48px 64px; }
+    .contact-cards { grid-template-columns: 1fr; }
+    .contact-card { padding: 24px; }
+    .contact-card-value { font-size: 20px; }
+  }
+</style>

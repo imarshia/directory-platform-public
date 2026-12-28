@@ -1,0 +1,49 @@
+name: Preview public site (no deploy)
+
+# Preview-only build of the public site from the committed snapshot.
+# This workflow has no Cloudflare credentials and cannot deploy to the
+# production Worker; it only uploads the built site as a workflow artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/public/**"
+      - "packages/**"
+      - "scripts/**"
+      - "pnpm-lock.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-public-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.30.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Validate committed snapshot
+        run: pnpm validate:content
+
+      - name: Build static public site (preview only)
+        run: pnpm build:public
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: public-site-preview
+          path: apps/public/dist
+          retention-days: 7

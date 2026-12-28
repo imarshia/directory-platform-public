@@ -1,0 +1,132 @@
+---
+import "../styles/global.css";
+import Header from "../components/layout/Header.astro";
+import Footer from "../components/layout/Footer.astro";
+import vazirmatnArabic from "@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2?url";
+import { pageSeoFor } from "../lib/content";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  ogType?: "website" | "article";
+  noindex?: boolean;
+  ogImage?: string | undefined;
+  ogImageWidth?: number | undefined;
+  ogImageHeight?: number | undefined;
+  publishedTime?: string | undefined;
+  modifiedTime?: string | undefined;
+  jsonLd?: Record<string, unknown>[];
+  prevPath?: string | undefined;
+  nextPath?: string | undefined;
+}
+
+const props = Astro.props;
+// Panel «همه صفحات» override for this exact path wins over the
+// template defaults; unset fields keep the default, so pages are
+// unchanged until Arshia edits them in the panel.
+const seoOverride = pageSeoFor(Astro.url.pathname);
+const title = seoOverride?.metaTitle ?? props.title;
+const description = seoOverride?.metaDescription ?? props.description;
+const canonicalPath =
+  seoOverride?.canonicalUrl ?? props.canonicalPath ?? Astro.url.pathname;
+const ogType = props.ogType ?? "website";
+const noindex = seoOverride?.noindex ?? props.noindex ?? false;
+const ogImage = seoOverride?.ogImage ?? props.ogImage ?? "/og-default.png";
+const ogTitle = seoOverride?.ogTitle ?? title;
+const ogDescription = seoOverride?.ogDescription ?? description;
+const ogImageWidth = props.ogImageWidth;
+const ogImageHeight = props.ogImageHeight;
+const publishedTime = props.publishedTime;
+const modifiedTime = props.modifiedTime;
+const jsonLd = props.jsonLd ?? [];
+const prevPath = props.prevPath;
+const nextPath = props.nextPath;
+
+const siteUrl = Astro.site ?? new URL("https://arshiasdrl.ir");
+const canonicalUrl = new URL(canonicalPath, siteUrl);
+canonicalUrl.search = "";
+canonicalUrl.hash = "";
+if (
+  canonicalUrl.origin === siteUrl.origin &&
+  !canonicalUrl.pathname.endsWith("/") &&
+  !/\.[a-z0-9]+$/i.test(canonicalUrl.pathname)
+) {
+  canonicalUrl.pathname += "/";
+}
+const canonical = canonicalUrl.href;
+const ogImageUrl = new URL(ogImage, siteUrl).href;
+// Escape JSON-LD so content containing a closing script tag cannot break
+// out of the script element.
+const jsonLdText = (entry: Record<string, unknown>) =>
+  JSON.stringify(entry)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+---
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={vazirmatnArabic} as="font" type="font/woff2" crossorigin fetchpriority="high" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {prevPath && <link rel="prev" href={new URL(prevPath, siteUrl).href} />}
+    {nextPath && <link rel="next" href={new URL(nextPath, siteUrl).href} />}
+    <meta
+      name="robots"
+      content={noindex
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"}
+    />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:site_name" content="دایرکتوری" />
+    <meta property="og:image" content={ogImageUrl} />
+    {(ogImageWidth ?? (ogImage === "/og-default.png" ? 1200 : undefined)) && (
+      <meta property="og:image:width" content={String(ogImageWidth ?? 1200)} />
+    )}
+    {(ogImageHeight ?? (ogImage === "/og-default.png" ? 630 : undefined)) && (
+      <meta property="og:image:height" content={String(ogImageHeight ?? 630)} />
+    )}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+    {
+      jsonLd.map((entry) => (
+        <script type="application/ld+json" set:html={jsonLdText(entry)} />
+      ))
+    }
+    <meta name="color-scheme" content="light" />
+  </head>
+  <body class="min-h-screen bg-background text-body text-foreground">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:right-2 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"
+    >
+      رفتن به محتوای اصلی
+    </a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

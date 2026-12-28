@@ -1,0 +1,67 @@
+---
+import type { ListingType } from "@directory/shared";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../layout/Breadcrumbs.astro";
+import ListingCard from "./ListingCard.astro";
+import { listingsByType, publishedCategories } from "../../lib/content";
+
+interface Props {
+  type: ListingType;
+  title: string;
+  heading: string;
+  description: string;
+  path: string;
+}
+const { type, title, heading, description, path } = Astro.props;
+const listings = listingsByType(type);
+const categories = publishedCategories.filter((c) => c.listingType === type);
+---
+
+<BaseLayout title={title} description={description} canonicalPath={path}>
+  <div class="container-page py-10">
+    <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: heading }]} />
+    <h1 class="mt-4 text-h1 font-bold">{heading}</h1>
+    <p class="mt-4 max-w-2xl text-body text-muted">{description}</p>
+
+    {
+      categories.length > 0 && (
+        <ul class="mt-8 flex flex-wrap gap-4" aria-label="دسته‌بندی‌ها">
+          {categories.map((category) => (
+            <li>
+              <a
+                href={`/categories/${category.slug}/`}
+                class="chip text-body-sm"
+              >
+                {category.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {
+      listings.length > 0 ? (
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {listings.map((listing) => (
+            <ListingCard listing={listing} />
+          ))}
+        </div>
+      ) : (
+        <div class="mt-10 rounded-xl border border-border bg-surface-2 p-8">
+          <h2 class="text-h3 font-semibold">هنوز محتوایی منتشر نشده است</h2>
+          <p class="mt-2 text-body-sm text-muted">
+            این بخش در حال آماده‌سازی است. فعلا می‌توانی در بقیه بخش‌های دایرکتوری
+            جستجو کنی.
+          </p>
+          <a
+            href="/search/"
+            class="btn btn-primary mt-4 px-6"
+          >
+            جستجو در دایرکتوری
+          </a>
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

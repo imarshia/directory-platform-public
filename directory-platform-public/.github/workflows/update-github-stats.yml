@@ -1,0 +1,41 @@
+name: Weekly GitHub stats update (alternatives)
+
+# Refreshes githubStars + lastUpdate for alternative tools from the
+# GitHub API into production D1. Deliberately does NOT publish the
+# public site: fresh numbers appear on the next manual publish from
+# the panel, so a stats refresh never surprises Arshia with a deploy.
+
+on:
+  schedule:
+    # Mondays 04:00 UTC (07:30 Tehran), after the 03:00 UTC backup
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-github-stats:
+    runs-on: ubuntu-latest
+    environment: production-admin
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ADMIN_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_ADMIN_API_TOKEN }}
+      # Actions token lifts the GitHub API rate limit well above the
+      # number of tool repositories queried.
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.30.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Refresh GitHub stars and last-update in D1
+        run: pnpm update:github-stats

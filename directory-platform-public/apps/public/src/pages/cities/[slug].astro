@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/layout/Breadcrumbs.astro";
+import ListingCard from "../../components/listings/ListingCard.astro";
+import { publishedCities, publishedListings } from "../../lib/content";
+import type { City } from "@directory/shared";
+
+export function getStaticPaths() {
+  return publishedCities.map((city) => ({
+    params: { slug: city.slug },
+    props: { city },
+  }));
+}
+
+interface Props {
+  city: City;
+}
+const { city } = Astro.props;
+const listings = publishedListings.filter((l) => l.cityId === city.id);
+---
+
+<BaseLayout
+  title={city.metaTitle ?? `راهنمای ${city.name} | دایرکتوری`}
+  description={
+    city.metaDescription ??
+    city.description ??
+    `کسب‌وکارها، خدمات و مکان‌های ${city.name} در استان ${city.province}.`
+  }
+  canonicalPath={city.canonicalUrl ?? `/cities/${city.slug}/`}
+  noindex={city.noindex}
+>
+  <div class="container-page py-10">
+    <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: city.name }]} />
+    <h1 class="mt-4 text-h1 font-bold">راهنمای {city.name}</h1>
+    <p class="mt-4 text-body-sm text-muted">استان {city.province}</p>
+    {
+      city.description && (
+        <p class="mt-4 max-w-2xl text-body text-muted">{city.description}</p>
+      )
+    }
+    {
+      listings.length > 0 ? (
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {listings.map((listing) => (
+            <ListingCard listing={listing} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-10 rounded-xl border border-border bg-surface-2 p-8 text-body-sm text-muted">
+          هنوز موردی برای این شهر منتشر نشده است.
+        </p>
+      )
+    }
+  </div>
+</BaseLayout>

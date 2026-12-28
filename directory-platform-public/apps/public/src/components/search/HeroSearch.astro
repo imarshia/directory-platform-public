@@ -1,0 +1,259 @@
+---
+/**
+ * Shared hero search (homepage + categories), Trustpilot-style suggestions
+ * dropdown below the box. Data = static /search-index.json only (real
+ * published listings, articles, categories, cities); no API calls.
+ * Features: Persian normalization, admin-managed synonyms, typo
+ * tolerance, popularity ranking from real rating/review data, grouped
+ * suggestions with match highlight, recent searches + popular
+ * categories + trending on focus, full keyboard support.
+ * Logic lives in ../../lib/search-client (shared with /search/).
+ */
+interface Props {
+  id: string;
+  placeholder: string;
+  label: string;
+}
+const { id, placeholder, label } = Astro.props;
+---
+
+<form action="/search/" method="get" role="search" class="hero-search" data-hero-search>
+  <label for={id} class="sr-only">{label}</label>
+  <div class="hero-search-box">
+    <input
+      id={id}
+      name="q"
+      type="search"
+      autocomplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls={`${id}-listbox`}
+      aria-expanded="false"
+      placeholder={placeholder}
+      class="hero-search-input"
+    />
+    <button type="button" class="hero-search-clear" data-search-clear aria-label="پاک کردن جستجو" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+    </button>
+    <button type="submit" aria-label="جستجو" class="hero-search-btn">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+    </button>
+  </div>
+  <div class="hero-search-dropdown" data-search-dropdown hidden>
+    <ul id={`${id}-listbox`} role="listbox" aria-label="پیشنهادهای جستجو" class="hero-search-list"></ul>
+  </div>
+  <p class="sr-only" role="status" data-search-status></p>
+</form>
+
+<script>
+  import {
+    loadSearchIndex,
+    normalizeFa,
+    searchItems,
+    startCategories,
+    trendingItems,
+    type SearchItem,
+  } from "../../lib/search-client";
+
+  type Item = SearchItem;
+  const TYPE_LABEL: Record<string, string> = {
+    category: "دسته‌بندی", business: "کسب‌وکار", tool: "ابزار", place: "مکان", article: "مقاله", city: "شهر",
+  };
+  const GROUP_ORDER = ["category", "business", "tool", "place", "article", "city"];
+  const RECENT_KEY = "directory-recent-searches";
+  const normalize = normalizeFa;
+  const loadIndex = loadSearchIndex;
+  const recent = (): string[] => {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
+  };
+  const saveRecent = (q: string) => {
+    const value = q.trim();
+    if (value.length < 2) return;
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...recent().filter((r) => r !== value)].slice(0, 5)));
+    } catch { /* storage unavailable */ }
+  };
+
+  document.querySelectorAll<HTMLFormElement>("[data-hero-search]").forEach((form) => {
+    const input = form.querySelector<HTMLInputElement>(".hero-search-input")!;
+    const dropdown = form.querySelector<HTMLDivElement>("[data-search-dropdown]")!;
+    const list = form.querySelector<HTMLUListElement>(".hero-search-list")!;
+    const status = form.querySelector<HTMLParagraphElement>("[data-search-status]")!;
+    const clear = form.querySelector<HTMLButtonElement>("[data-search-clear]")!;
+    let active = -1;
+    let timer: number | undefined;
+
+    const options = () => [...list.querySelectorAll<HTMLAnchorElement>("[data-search-option]")];
+    function close() {
+      dropdown.hidden = true;
+      active = -1;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+    function setActive(next: number) {
+      const opts = options();
+      if (!opts.length) return;
+      active = ((next % opts.length) + opts.length) % opts.length;
+      opts.forEach((o, i) => {
+        o.classList.toggle("is-active", i === active);
+        o.parentElement?.setAttribute("aria-selected", String(i === active));
+      });
+      input.setAttribute("aria-activedescendant", opts[active]!.parentElement!.id);
+      opts[active]!.scrollIntoView({ block: "nearest" });
+    }
+    function row(item: Item, query: string): HTMLLIElement {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.id = `${input.id}-option-${list.children.length}`;
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.dataset.searchOption = "";
+      a.className = "hero-search-option";
+      const icon = document.createElement("span");
+      icon.className = "hero-search-option-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+      const text = document.createElement("span");
+      text.className = "hero-search-option-text";
+      const title = document.createElement("span");
+      title.className = "hero-search-option-title";
+      const at = query ? normalize(item.title).indexOf(query) : -1;
+      if (at >= 0 && item.title.length === normalize(item.title).length) {
+        title.append(item.title.slice(0, at));
+        const mark = document.createElement("mark");
+        mark.textContent = item.title.slice(at, at + query.length);
+        title.append(mark, item.title.slice(at + query.length));
+      } else title.textContent = item.title;
+      const meta = document.createElement("span");
+      meta.className = "hero-search-option-meta";
+      const rating =
+        item.rating && item.reviewCount
+          ? `★ ${item.rating.toLocaleString("fa-IR")} (${item.reviewCount.toLocaleString("fa-IR")} نظر)`
+          : "";
+      meta.textContent = [TYPE_LABEL[item.type] ?? item.type, item.category, item.city, rating].filter(Boolean).join(" · ");
+      text.append(title, meta);
+      a.append(icon, text);
+      a.addEventListener("mouseenter", () => setActive(options().indexOf(a)));
+      a.addEventListener("click", () => saveRecent(input.value || item.title));
+      li.append(a);
+      return li;
+    }
+    function heading(text: string) {
+      const li = document.createElement("li");
+      li.className = "hero-search-heading";
+      li.setAttribute("aria-hidden", "true");
+      li.textContent = text;
+      return li;
+    }
+    function footer(query: string) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.id = `${input.id}-option-${list.children.length}`;
+      const a = document.createElement("a");
+      a.href = `/search/?q=${encodeURIComponent(query)}`;
+      a.dataset.searchOption = "";
+      a.className = "hero-search-option hero-search-all";
+      a.textContent = `مشاهده همه نتایج برای «${query}»`;
+      a.addEventListener("mouseenter", () => setActive(options().indexOf(a)));
+      a.addEventListener("click", () => saveRecent(query));
+      li.append(a);
+      return li;
+    }
+    function open() {
+      dropdown.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    }
+
+    async function suggest() {
+      const raw = input.value.trim();
+      const query = normalize(raw);
+      clear.hidden = !raw;
+      if (query.length < 2) { void showStart(); return; }
+      let index;
+      try { index = await loadIndex(); }
+      catch { status.textContent = "پیشنهاد جستجو در دسترس نیست"; close(); return; }
+      if (normalize(input.value) !== query) return;
+      const found = searchItems(index, raw, 8);
+      list.replaceChildren();
+      active = -1;
+      if (!found.length) {
+        const li = document.createElement("li");
+        li.className = "hero-search-empty";
+        li.textContent = `برای «${raw}» چیزی پیدا نشد.`;
+        list.append(li, footer(raw));
+        status.textContent = "نتیجه‌ای پیدا نشد";
+      } else {
+        for (const type of GROUP_ORDER) {
+          const group = found.filter((i) => i.type === type);
+          if (!group.length) continue;
+          list.append(heading(TYPE_LABEL[type] + "‌ها"));
+          group.forEach((item) => list.append(row(item, query)));
+        }
+        list.append(footer(raw));
+        status.textContent = `${found.length} پیشنهاد جستجو`;
+      }
+      open();
+    }
+
+    // Before typing: personal recent searches, real popular categories
+    // (by published-content count) and trending listings (by approved
+    // rating/review volume). Sections with no real data are omitted.
+    async function showStart() {
+      const recents = recent();
+      let categories: Item[] = [];
+      let categoriesPopular = false;
+      let trending: Item[] = [];
+      try {
+        const index = await loadIndex();
+        const start = startCategories(index, 5);
+        categories = start.items;
+        categoriesPopular = start.popular;
+        trending = trendingItems(index, 4);
+      } catch { /* keep recents */ }
+      if (input.value.trim() || document.activeElement !== input) return;
+      if (!recents.length && !categories.length && !trending.length) { close(); return; }
+      list.replaceChildren();
+      active = -1;
+      if (recents.length) {
+        list.append(heading("جستجوهای اخیر"));
+        recents.forEach((q) => list.append(row({ title: q, summary: "", url: `/search/?q=${encodeURIComponent(q)}`, type: "article", category: "", city: "" }, "")));
+        list.querySelectorAll(".hero-search-option-meta").forEach((m) => ((m as HTMLElement).textContent = ""));
+      }
+      if (trending.length) {
+        list.append(heading("محبوب‌ترین‌ها"));
+        trending.forEach((item) => list.append(row(item, "")));
+      }
+      if (categories.length) {
+        list.append(heading(categoriesPopular ? "دسته‌بندی‌های پرمحتوا" : "دسته‌بندی‌ها"));
+        categories.forEach((item) => list.append(row(item, "")));
+      }
+      status.textContent = "پیشنهادهای جستجو";
+      open();
+    }
+
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void suggest(), 120);
+    });
+    input.addEventListener("focus", () => { void loadIndex().catch(() => {}); if (!input.value.trim()) void showStart(); else void suggest(); });
+    clear.addEventListener("click", () => { input.value = ""; clear.hidden = true; input.focus(); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    form.addEventListener("submit", () => saveRecent(input.value));
+    input.addEventListener("keydown", (event) => {
+      const opts = options();
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (dropdown.hidden) { void suggest(); return; }
+        event.preventDefault();
+        setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Enter" && active >= 0 && opts[active]) {
+        event.preventDefault();
+        opts[active]!.click();
+      } else if (event.key === "Escape") close();
+      else if (event.key === "Tab") close();
+    });
+    document.addEventListener("click", (event) => {
+      if (!form.contains(event.target as Node)) close();
+    });
+  });
+</script>

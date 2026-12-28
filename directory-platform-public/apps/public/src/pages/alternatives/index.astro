@@ -1,0 +1,286 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import HeroSearch from "../../components/search/HeroSearch.astro";
+import FinalCta from "../../components/layout/FinalCta.astro";
+import AlternativeCard from "../../components/listings/AlternativeCard.astro";
+import { alternativeFor, listingsByType } from "../../lib/content";
+
+/**
+ * Alternatives landing page, exactly per Arshia's Figma frame
+ * (1440x3261, received 2026-12-25): topographic hero with the
+ * search box, white section with search + sort toolbar, three
+ * columns of cards (15 per page), pill pagination, dark final
+ * CTA, shared footer. The frame's cards were placeholders; the
+ * cards themselves are Muse's approved card design, filled from
+ * panel data with each product's real logo. A tool appears here
+ * only when the panel records it as an alternative to another
+ * published tool, so famous tools never list themselves.
+ */
+const tools = listingsByType("tool")
+  .filter((tool) => alternativeFor(tool.id).length > 0)
+  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+const title = "جایگزین‌های ایرانی و متن‌باز برای ابزارهای معروف | دایرکتوری";
+const description =
+  "جایگزین‌های ایرانی و متن‌باز برای ابزارهای معروف؛ هر کارت با لوگوی واقعی محصول، مدل قیمت یا لایسنس و ابزاری که جایش را می‌گیرد، با اطلاعات بررسی‌شده در پنل.";
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: title,
+    description,
+    url: "https://arshiasdrl.ir/alternatives/",
+    inLanguage: "fa-IR",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "جایگزین‌های ایرانی و متن‌باز",
+    itemListElement: tools.map((tool, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: tool.name,
+      url: new URL(`/tools/${tool.slug}/`, "https://arshiasdrl.ir").href,
+    })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "خانه",
+        item: "https://arshiasdrl.ir/",
+      },
+      { "@type": "ListItem", position: 2, name: "جایگزین‌ها" },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath="/alternatives/"
+  jsonLd={jsonLd}
+>
+  <section class="hero alt-hero">
+    <img
+      class="hero-topo hero-topo-1"
+      src="/topographic-hero-1.svg"
+      alt=""
+      aria-hidden="true"
+      width="643"
+      height="754"
+    />
+    <img
+      class="hero-topo hero-topo-2"
+      src="/topographic-hero-2.svg"
+      alt=""
+      aria-hidden="true"
+      width="671"
+      height="754"
+    />
+    <h1 class="hero-title">جایگزین‌های ایرانی و متن باز برای ابزارهای معروف!</h1>
+    <p class="hero-subtitle">
+      کسب‌وکارها، خدمات، مکان‌ها و ابزارهای کاربردی رو پیدا کن و بهتر انتخاب کن
+    </p>
+    <HeroSearch
+      id="alternatives-search"
+      label="جستجوی ابزار"
+      placeholder="جستجو ابزار..."
+    />
+  </section>
+
+  <section class="alt-body" aria-label="فهرست جایگزین‌ها">
+    <div class="alt-container">
+      <div class="alt-toolbar">
+        <div class="alt-toolbar-search">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <label class="sr-only" for="alt-filter">جستجو در جایگزین‌ها</label>
+          <input
+            id="alt-filter"
+            type="search"
+            placeholder="جستجو ابزار..."
+            autocomplete="off"
+            data-alt-filter
+          />
+        </div>
+        <div class="alt-sort">
+          <label class="sr-only" for="alt-sort-select">مرتب‌سازی</label>
+          <select id="alt-sort-select" data-alt-sort>
+            <option value="default">مرتب سازی: آخرین به‌روزرسانی</option>
+            <option value="name">نام (الفبا)</option>
+          </select>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </div>
+      </div>
+
+      {
+        tools.length > 0 ? (
+          <>
+            <div class="alt-grid" data-alt-grid>
+              {tools.map((tool) => (
+                <AlternativeCard tool={tool} />
+              ))}
+            </div>
+            <p class="alt-empty" data-alt-no-result hidden>
+              ابزاری با این جستجو پیدا نشد. اسم ابزار معروف یا جایگزینش را
+              امتحان کن.
+            </p>
+            <nav
+              class="alt-pagination"
+              aria-label="صفحه‌بندی جایگزین‌ها"
+              data-alt-pagination
+            />
+          </>
+        ) : (
+          <p class="alt-empty">
+            هنوز جایگزینی منتشر نشده است. اولین ابزارهای ایرانی و متن‌باز
+            به‌زودی اینجا می‌آیند.
+          </p>
+        )
+      }
+    </div>
+  </section>
+
+  <FinalCta />
+
+  <script>
+    import {
+      filterAlternatives,
+      paginateAlternatives,
+      sortAlternatives,
+      type AlternativeSortMode,
+    } from "../../lib/alternatives-client";
+
+    const grid = document.querySelector<HTMLElement>("[data-alt-grid]");
+    if (grid) {
+      const cards = Array.from(
+        grid.querySelectorAll<HTMLElement>("[data-alt-card]"),
+      );
+      const filter = document.querySelector<HTMLInputElement>("[data-alt-filter]");
+      const sort = document.querySelector<HTMLSelectElement>("[data-alt-sort]");
+      const pager = document.querySelector<HTMLElement>("[data-alt-pagination]");
+      const noResult = document.querySelector<HTMLElement>("[data-alt-no-result]");
+      const PER_PAGE = 15;
+      let page = 1;
+
+      const dataOf = (card: HTMLElement) => ({
+        card,
+        name: card.dataset.name ?? "",
+        search: card.dataset.search ?? "",
+        updated: card.dataset.updated ?? "",
+      });
+
+      function pageButton(
+        label: string,
+        target: number,
+        opts: { current?: boolean; disabled?: boolean } = {},
+      ) {
+        const el = document.createElement(opts.disabled ? "span" : "button");
+        el.className =
+          "alt-page-btn" +
+          (opts.current ? " is-current" : "") +
+          (opts.disabled ? " is-disabled" : "");
+        el.innerHTML = label;
+        if (opts.current) el.setAttribute("aria-current", "page");
+        if (!opts.disabled) {
+          (el as HTMLButtonElement).type = "button";
+          el.addEventListener("click", () => {
+            page = target;
+            render();
+            grid?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        }
+        return el;
+      }
+
+      function render() {
+        const mode = (sort?.value ?? "default") as AlternativeSortMode;
+        const list = sortAlternatives(
+          filterAlternatives(cards.map(dataOf), filter?.value ?? ""),
+          mode,
+        );
+        const result = paginateAlternatives(list, page, PER_PAGE);
+        page = result.page;
+        const shown = new Set(result.shown.map((item) => item.card));
+        cards.forEach((card) => {
+          card.hidden = !shown.has(card);
+        });
+        result.shown.forEach((item) => grid?.appendChild(item.card));
+        if (noResult) noResult.hidden = list.length !== 0;
+        if (!pager) return;
+        pager.innerHTML = "";
+        if (result.pages <= 1) {
+          pager.hidden = true;
+          return;
+        }
+        pager.hidden = false;
+        pager.appendChild(
+          pageButton(
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>قبلی',
+            page - 1,
+            { disabled: page <= 1 },
+          ),
+        );
+        const nums: (number | "…")[] = [];
+        for (let i = 1; i <= result.pages; i++) {
+          if (i <= 3 || i > result.pages - 3 || Math.abs(i - page) <= 1)
+            nums.push(i);
+          else if (nums[nums.length - 1] !== "…") nums.push("…");
+        }
+        nums.forEach((n) => {
+          if (n === "…") {
+            const dots = document.createElement("span");
+            dots.className = "alt-page-ellipsis";
+            dots.textContent = "…";
+            pager.appendChild(dots);
+          } else {
+            pager.appendChild(
+              pageButton(n.toLocaleString("fa-IR"), n, { current: n === page }),
+            );
+          }
+        });
+        pager.appendChild(
+          pageButton(
+            'بعدی<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+            page + 1,
+            { disabled: page >= result.pages },
+          ),
+        );
+      }
+
+      filter?.addEventListener("input", () => {
+        page = 1;
+        render();
+      });
+      sort?.addEventListener("change", () => {
+        page = 1;
+        render();
+      });
+      render();
+    }
+  </script>
+</BaseLayout>

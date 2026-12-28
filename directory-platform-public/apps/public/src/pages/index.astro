@@ -1,0 +1,215 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeroSearch from "../components/search/HeroSearch.astro";
+import ArticleCard from "../components/content/ArticleCard.astro";
+import FinalCta from "../components/layout/FinalCta.astro";
+import {
+  articlePath,
+  articlesForSection,
+  publishedArticles,
+} from "../lib/content";
+
+/**
+ * Homepage per Arshia's "Home page" Figma frame (1440x4921, received
+ * 2026-12-23). Cards are placeholders in the design; here every card is
+ * filled from published data (cover image, title, Jalali date), so adding
+ * an article or listing in the panel is all it takes for it to appear.
+ * Responsive behavior is ours: rows become snap-scrolling carousels below
+ * desktop, section rhythm tightens on mobile.
+ */
+
+const byDateDesc = <T extends { updatedAt: string }>(items: T[]) =>
+  [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+type HomeItem = {
+  href: string;
+  title: string;
+  coverMediaId: string | null;
+  date: string;
+};
+
+const articleItem = (a: (typeof publishedArticles)[number]): HomeItem => ({
+  href: articlePath(a),
+  title: a.title,
+  coverMediaId: a.coverMediaId ?? null,
+  date: a.publishedAt ?? a.updatedAt,
+});
+const latest: HomeItem[] = byDateDesc(publishedArticles).slice(0, 8).map(articleItem);
+
+const allSections = [
+  {
+    id: "latest",
+    title: "تازه‌ترین مقالات",
+    href: "/articles/",
+    items: latest,
+    articles: byDateDesc(publishedArticles).slice(0, 8),
+    empty: "هنوز محتوایی منتشر نشده است. اولین مقاله‌ها و معرفی‌ها اینجا می‌آیند.",
+  },
+  {
+    id: "tools",
+    title: "ابزارهای کاربردی",
+    href: "/tools/",
+    items: byDateDesc(articlesForSection("tool")).slice(0, 8).map(articleItem),
+    articles: byDateDesc(articlesForSection("tool")).slice(0, 8),
+    empty: "هنوز مقاله‌ای درباره ابزارها منتشر نشده است.",
+  },
+  {
+    id: "businesses",
+    title: "کسب‌وکارهای تازه",
+    href: "/businesses/",
+    items: byDateDesc(articlesForSection("business")).slice(0, 8).map(articleItem),
+    articles: byDateDesc(articlesForSection("business")).slice(0, 8),
+    empty: "هنوز مقاله‌ای درباره کسب‌وکارها منتشر نشده است.",
+  },
+  {
+    id: "places",
+    title: "مکان‌ها و راهنمای شهر",
+    href: "/places/",
+    items: byDateDesc(articlesForSection("place")).slice(0, 8).map(articleItem),
+    articles: byDateDesc(articlesForSection("place")).slice(0, 8),
+    empty: "هنوز مقاله‌ای درباره مکان‌ها منتشر نشده است.",
+  },
+];
+
+const sections = allSections.filter((section) => section.items.length > 0);
+
+const startCards = [
+  {
+    href: "/alternatives/",
+    title: "جایگزین‌ها",
+    text: "ابزارها و سرویس‌های جایگزین برای انتخابی بهتر و مطمئن تر",
+    icon: "M8 3 4 7l4 4M4 7h16m8 14 4-4-4-4M20 17H4",
+  },
+  {
+    href: "/businesses/",
+    title: "کسب و کارها و خدمات",
+    text: "شرکت‌ها، فروشگاه‌ها، متخصص‌ها و ارائه‌دهنده‌های خدمات در سراسر ایران.",
+    icon: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6",
+  },
+  {
+    href: "/tools/",
+    title: "ابزارها و منابع",
+    text: "نرم‌افزارها، ابزارهای هوش مصنوعی و منابع کاربردی آنلاین، با بررسی واقعی.",
+    icon: "m12 19 7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586",
+  },
+];
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "دایرکتوری",
+    url: "https://arshiasdrl.ir/",
+    inLanguage: "fa-IR",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: "https://arshiasdrl.ir/search/?q={search_term_string}",
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
+---
+
+<BaseLayout
+  title="دایرکتوری | چیزی که دنبالشی، اینجاست"
+  description="دایرکتوری مقاله‌ای برای کشف کسب‌وکارها و خدمات، ابزارها و منابع آنلاین و مکان‌های ایران، با مقاله و راهنمای بررسی‌شده، منبع و تاریخ آخرین بررسی."
+  jsonLd={jsonLd}
+>
+  <section class="hero">
+    <img class="hero-topo hero-topo-1" src="/topographic-hero-1.svg" alt="" aria-hidden="true" width="643" height="754" />
+    <img class="hero-topo hero-topo-2" src="/topographic-hero-2.svg" alt="" aria-hidden="true" width="671" height="754" />
+    <h1 class="hero-title">
+      از کسب و کار و خدمات تا ابزارها و جایگزین‌هاشون، <span class="hero-title-accent">همشون اینجاست!</span>
+    </h1>
+    <p class="hero-subtitle">
+      کسب‌وکارها، خدمات، مکان‌ها و ابزارهای کاربردی رو پیدا کن و بهتر انتخاب کن
+    </p>
+    <HeroSearch id="home-search" label="جستجو در دایرکتوری" placeholder="دنبال چی می‌گردی؟" />
+  </section>
+
+  <section class="home-start-band"><div class="container-home">
+    <section class="home-section" aria-labelledby="categories-title">
+      <div class="home-section-head">
+        <h2 id="categories-title" class="home-section-title">از کجا میخوای شروع کنی؟</h2>
+        <span class="home-section-line" aria-hidden="true"></span>
+        <span class="home-arrows" aria-hidden="true">
+          <span class="home-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg></span>
+          <span class="home-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></span>
+        </span>
+      </div>
+      <ul id="start-track" class="home-track home-track-start">
+        {startCards.map((card) => (
+          <li class="home-track-item">
+            <a href={card.href} class="start-card">
+              <span class="start-card-icon">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={card.icon} /></svg>
+              </span>
+              <span class="start-card-title">{card.title}</span>
+              <span class="start-card-text">{card.text}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a href="/categories/" class="start-cta-banner">
+        <span class="start-cta-banner-title">مشاهده همــــــــــــه<br />دسته‌بندی‌ها</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+      </a>
+    </section>
+    </div></section>
+
+    <div class="container-home">
+
+    {sections.map((section, sectionIndex) => (
+      <>
+        <section class="home-section" aria-labelledby={`${section.id}-title`}>
+          <div class="home-section-head">
+            <h2 id={`${section.id}-title`} class="home-section-title">{section.title}</h2>
+            <span class="home-section-line" aria-hidden="true"></span>
+            <span class="home-arrows">
+              <button type="button" class="home-arrow" data-scroll-track={`${section.id}-track`} data-scroll-dir="1" aria-label="قبلی"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg></button>
+              <button type="button" class="home-arrow" data-scroll-track={`${section.id}-track`} data-scroll-dir="-1" aria-label="بعدی"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></button>
+            </span>
+          </div>
+                      <ul class="home-track" id={`${section.id}-track`}>
+              {section.articles.map((article) => (
+                <li class="home-track-item"><ArticleCard article={article} /></li>
+              ))}
+            </ul>
+            <a href={section.href} class="home-view-all-mobile">
+              مشاهده همه
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+            </a>
+        </section>
+        {sectionIndex === 0 && (
+    <section class="home-banner home-banner-orange" aria-labelledby="alternatives-banner-title">
+      <img class="home-banner-ornament home-banner-ornament-end" src="/ornament-11.svg" alt="" aria-hidden="true" width="179" height="125" />
+      <img class="home-banner-ornament home-banner-ornament-start" src="/ornament-11.svg" alt="" aria-hidden="true" width="179" height="125" />
+      <h2 id="alternatives-banner-title" class="home-banner-title">همیشه یک جایگزین بهتر وجود داره!</h2>
+      <p class="home-banner-text">بهترین ابزارها و سرویس‌های مشابه رو کشف کن و انتخابت رو محدود به یک گزینه نکن.</p>
+      <a href="/alternatives/" class="home-banner-btn">مشاهده جایگزین‌ها</a>
+    </section>
+        )}
+      </>
+    ))}
+
+    {sections.length === 0 && (
+    <section class="home-banner home-banner-orange" aria-labelledby="alternatives-banner-title">
+      <img class="home-banner-ornament home-banner-ornament-end" src="/ornament-11.svg" alt="" aria-hidden="true" width="179" height="125" />
+      <img class="home-banner-ornament home-banner-ornament-start" src="/ornament-11.svg" alt="" aria-hidden="true" width="179" height="125" />
+      <h2 id="alternatives-banner-title" class="home-banner-title">همیشه یک جایگزین بهتر وجود داره!</h2>
+      <p class="home-banner-text">بهترین ابزارها و سرویس‌های مشابه رو کشف کن و انتخابت رو محدود به یک گزینه نکن.</p>
+      <a href="/alternatives/" class="home-banner-btn">مشاهده جایگزین‌ها</a>
+    </section>
+    )}
+  </div>
+  <FinalCta />
+  <script is:inline>
+    document.querySelectorAll("[data-scroll-track]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const track = document.getElementById(btn.getAttribute("data-scroll-track"));
+        if (track) track.scrollBy({ left: Number(btn.getAttribute("data-scroll-dir")) * track.clientWidth, behavior: "smooth" });
+      });
+    });
+  </script>
+
+</BaseLayout>

@@ -1,0 +1,301 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/layout/Breadcrumbs.astro";
+import HeroSearch from "../../components/search/HeroSearch.astro";
+import { articleCountForCategory, categoryPath, publishedCategories } from "../../lib/content";
+import type { Category } from "@directory/shared";
+
+/**
+ * Categories index, Trustpilot-style structure adapted RTL (2026-12-23):
+ * search hero on top, then masonry columns where each group is a parent
+ * category (icon + name header) with its child categories listed below.
+ * Everything comes from real published data (parentId tree); the committed
+ * snapshot is empty, so the honest empty state shows until content lands.
+ */
+
+const bySort = (a: Category, b: Category) =>
+  a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fa");
+
+const publishedIds = new Set(publishedCategories.map((c) => c.id));
+const childrenOf = (id: string) =>
+  publishedCategories.filter((c) => c.parentId === id).sort(bySort);
+
+// A category whose parent is missing/unpublished is shown as a root so no
+// published category silently disappears from the index.
+const roots = publishedCategories
+  .filter((c) => !c.parentId || !publishedIds.has(c.parentId))
+  .sort(bySort);
+
+const listingCount = (categoryId: string) => articleCountForCategory(categoryId);
+
+type FlatChild = { category: Category; depth: number; count: number };
+const flatten = (parentId: string, depth = 1): FlatChild[] =>
+  childrenOf(parentId).flatMap((child) => [
+    { category: child, depth, count: listingCount(child.id) },
+    ...flatten(child.id, depth + 1),
+  ]);
+
+const groups = roots.map((category) => {
+  const children = flatten(category.id);
+  const count = listingCount(category.id);
+  return { category, children, count };
+});
+
+// Category has no icon field in the data model, so the parent icon follows
+// the meaning of its name (Persian keywords + English slug), Lucide-style
+// stroke paths, then falls back to listing type, then a plain grid.
+const ICONS: { keywords: string[]; path: string }[] = [
+  { keywords: ["کافه", "قهوه", "cafe", "coffee"], path: "M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" },
+  { keywords: ["غذا", "رستوران", "خوراک", "food", "restaurant"], path: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" },
+  { keywords: ["سلامت", "پزشک", "درمان", "دارو", "health", "medical", "clinic"], path: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" },
+  { keywords: ["زیبایی", "آرایش", "پوست", "beauty", "salon"], path: "m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" },
+  { keywords: ["آموزش", "دانشگاه", "مدرسه", "دوره", "education", "course", "learn"], path: "M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16c0 2 2.7 3 6 3s6-1 6-3v-3.5" },
+  { keywords: ["کتاب", "مطالعه", "book"], path: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" },
+  { keywords: ["هوش مصنوعی", "ai", "ربات", "bot"], path: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM2 14h1M21 14h1M9 14h.01M15 14h.01M10 17h4" },
+  { keywords: ["برنامه", "کد", "توسعه", "نرم افزار", "software", "code", "dev"], path: "m16 18 6-6-6-6M8 6l-6 6 6 6" },
+  { keywords: ["فناوری", "دیجیتال", "کامپیوتر", "tech", "digital", "computer"], path: "M4 4h16v12H4zM2 20h20M12 16v4" },
+  { keywords: ["موبایل", "تلفن", "ارتباط", "phone", "mobile"], path: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01" },
+  { keywords: ["خرید", "فروشگاه", "shop", "store", "market"], path: "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0" },
+  { keywords: ["پوشاک", "مد", "لباس", "fashion", "cloth"], path: "M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" },
+  { keywords: ["سفر", "گردشگری", "هتل", "travel", "hotel", "tour"], path: "M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" },
+  { keywords: ["خانه", "مسکن", "املاک", "home", "house", "real-estate"], path: "m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10" },
+  { keywords: ["خودرو", "ماشین", "car", "auto"], path: "M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M5 11h14M5 11a2 2 0 0 0-2 2v4h2m14-6a2 2 0 0 1 2 2v4h-2M7 17v2M17 17v2M7 14h.01M17 14h.01M5 17h14" },
+  { keywords: ["حمل", "باربری", "پست", "transport", "delivery", "logistics"], path: "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18h-5M14 9h4l4 4v4a1 1 0 0 1-1 1h-2M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" },
+  { keywords: ["ورزش", "باشگاه", "فیتنس", "sport", "gym", "fitness"], path: "M6.5 6.5 17.5 17.5M4 9l-1.5-1.5a2.12 2.12 0 1 1 3-3L7 6M20 15l1.5 1.5a2.12 2.12 0 1 1-3 3L17 18M9 4l-1.5-1.5a2.12 2.12 0 1 0-3 3L6 7M15 20l1.5 1.5a2.12 2.12 0 1 0 3-3L18 17" },
+  { keywords: ["مالی", "بانک", "بیمه", "سرمایه", "finance", "bank", "insurance", "money"], path: "M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4Z" },
+  { keywords: ["حقوقی", "وکیل", "قانون", "legal", "law"], path: "M12 3v18M5 21h14M12 6l-6 0 3 6a3.5 3.5 0 0 1-6 0zM12 6l6 0-3 6a3.5 3.5 0 0 0 6 0z" },
+  { keywords: ["حیوان", "پت", "pet", "animal"], path: "M11 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM20 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM8 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM12 21c-3.3 0-6-2.2-6-5 0-2 1.5-3.5 3.5-4.5C11 10.8 12 10 13 10.5c2 .8 5 2.3 5 5.5 0 2.8-2.7 5-6 5Z" },
+  { keywords: ["هنر", "نقاشی", "art", "design", "طراحی"], path: "m12 19 7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586" },
+  { keywords: ["رسانه", "فیلم", "عکس", "media", "photo", "video"], path: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" },
+  { keywords: ["موسیقی", "music"], path: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" },
+  { keywords: ["سرگرمی", "رویداد", "بازی", "event", "game", "entertainment"], path: "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" },
+  { keywords: ["کودک", "نوزاد", "kid", "baby", "child"], path: "M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1" },
+  { keywords: ["ساخت", "عمران", "ساختمان", "construction", "building"], path: "M2 20h20M4 20V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12M20 20v-8a2 2 0 0 0-2-2h-2M8 10h2M8 14h2M12 10h.01" },
+  { keywords: ["کشاورزی", "گیاه", "طبیعت", "محیط زیست", "nature", "farm", "green"], path: "M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" },
+  { keywords: ["انرژی", "برق", "energy", "power"], path: "M13 2 3 14h7l-1 8 10-12h-7l1-8z" },
+  { keywords: ["امنیت", "security"], path: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" },
+  { keywords: ["بازاریابی", "سئو", "تبلیغات", "marketing", "seo", "ads"], path: "m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6M15.5 8.5a4 4 0 0 1 0 7" },
+  { keywords: ["مدیریت", "پروژه", "کار تیمی", "project", "management"], path: "M3 3h18v18H3zM8 7v7M12 7v4M16 7v10" },
+  { keywords: ["داده", "آمار", "تحلیل", "data", "analytics"], path: "M3 3v18h18M8 17V9M13 17V5M18 17v-7" },
+  { keywords: ["ابزار", "tool"], path: "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z" },
+  { keywords: ["شهر", "مکان", "جاهای دیدنی", "place", "city"], path: "M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  { keywords: ["کسب و کار", "خدمات", "business", "service"], path: "M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" },
+];
+const iconFor = (category: Category) => {
+  const haystack = `${category.name} ${category.slug}`.toLowerCase();
+  const match = ICONS.find((icon) =>
+    icon.keywords.some((keyword) => haystack.includes(keyword)),
+  );
+  if (match) return match.path;
+  switch (category.listingType) {
+    case "business":
+      return "M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2";
+    case "tool":
+      return "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7Z";
+    case "place":
+      return "M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
+    default:
+      return "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z";
+  }
+};
+
+const siteUrl = Astro.site ?? new URL("https://arshiasdrl.ir");
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "دسته‌بندی‌ها",
+    url: new URL("/categories/", siteUrl).href,
+    inLanguage: "fa-IR",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "خانه",
+        item: new URL("/", siteUrl).href,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "دسته‌بندی‌ها",
+        item: new URL("/categories/", siteUrl).href,
+      },
+    ],
+  },
+];
+if (groups.length > 0) {
+  jsonLd.push({
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "دسته‌بندی‌های دایرکتوری",
+    numberOfItems: groups.length,
+    itemListElement: groups.map(({ category }, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: category.name,
+      url: new URL(categoryPath(category), siteUrl).href,
+    })),
+  });
+}
+---
+
+<BaseLayout
+  title="دسته‌بندی‌ها | دایرکتوری"
+  description="همه دسته‌بندی‌های دایرکتوری: کسب‌وکارها و خدمات، ابزارها و منابع و مکان‌های ایران، با زیردسته‌ها برای رسیدن سریع‌تر به چیزی که دنبالشی."
+  canonicalPath="/categories/"
+  jsonLd={jsonLd}
+>
+  <section class="hero categories-hero">
+    <img class="hero-topo hero-topo-1" src="/topographic-hero-1.svg" alt="" aria-hidden="true" width="643" height="754" />
+    <img class="hero-topo hero-topo-2" src="/topographic-hero-2.svg" alt="" aria-hidden="true" width="671" height="754" />
+    <div class="categories-hero-breadcrumb">
+      <Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "دسته‌بندی‌ها" }]} />
+    </div>
+    <h1 class="hero-title">بر اساس <span class="hero-title-accent">دسته‌بندی</span> پیدا کن</h1>
+    <p class="hero-subtitle">
+      دسته‌های اصلی بالا هستن و زیردسته‌هاشون زیرشون؛ مستقیم برو سراغ موضوعی که دنبالشی
+    </p>
+    {
+      groups.length > 0 && (
+        <HeroSearch id="category-filter" label="جستجو در دسته‌بندی‌ها" placeholder="دنبال کدوم دسته‌ای؟" />
+      )
+    }
+  </section>
+
+  <div class="container-home cat-body">
+    {
+      groups.length > 0 ? (
+        <>
+          <div class="cat-columns" id="category-columns">
+            {groups.map(({ category, children, count }) => (
+              <section
+                class="cat-group"
+                data-cat-group
+                data-cat-name={category.name}
+                aria-labelledby={`cat-${category.slug}`}
+              >
+                <h2 class="cat-group-head" id={`cat-${category.slug}`}>
+                  <a
+                    href={categoryPath(category)}
+                    class="cat-group-link"
+                  >
+                    <span class="cat-group-icon" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d={iconFor(category)} />
+                      </svg>
+                    </span>
+                    <span>{category.name}</span>
+                  </a>
+                  {count > 0 && (
+                    <span class="cat-group-count">{count} مقاله</span>
+                  )}
+                </h2>
+                {children.length > 0 ? (
+                  <ul class="cat-children">
+                    {children.map(({ category: child, depth, count: n }) => (
+                      <li
+                        data-cat-child
+                        data-cat-name={child.name}
+                        style={`--cat-depth:${depth}`}
+                      >
+                        <a
+                          href={categoryPath(child)}
+                          class="cat-child-link"
+                        >
+                          {child.name}
+                          {n > 0 && <span class="cat-child-count">{n}</span>}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p class="cat-no-children">زیردسته‌ای نداره</p>
+                )}
+              </section>
+            ))}
+          </div>
+          <p id="category-no-results" class="home-empty" hidden>
+            دسته‌ای با این اسم پیدا نشد. یه کلمه دیگه امتحان کن.
+          </p>
+        </>
+      ) : (
+        <p class="home-empty cat-empty">
+          دسته‌بندی‌ها هم‌زمان با انتشار اولین محتواها اینجا نمایش داده
+          می‌شوند.
+        </p>
+      )
+    }
+
+    <section class="cat-seo" aria-labelledby="cat-seo-title">
+      <h2 id="cat-seo-title" class="cat-seo-title">
+        دسته‌بندی‌ها چطور چیده شدن؟
+      </h2>
+      <p class="cat-seo-text">
+        هر دسته اصلی، زیردسته‌های خودش رو زیرش داره تا بدون گشتن توی کل سایت
+        به کسب‌وکار، ابزار یا مکانی که دنبالشی برسی. با کلیک روی هر دسته،
+        معرفی‌ها و راهنماهای همون موضوع رو می‌بینی؛ همه با بررسی و منبع، نه
+        فهرست تبلیغاتی.
+      </p>
+    </section>
+  </div>
+
+  <script is:inline>
+    // Client-side filter over the rendered category tree. Parent match shows
+    // the whole group; child match shows the group with matching children.
+    (function () {
+      const input = document.getElementById("category-filter");
+      if (!input) return;
+      const groups = Array.prototype.slice.call(
+        document.querySelectorAll("[data-cat-group]"),
+      );
+      const noResults = document.getElementById("category-no-results");
+      const status = document.getElementById("category-filter-status");
+      const normalize = function (text) {
+        return (text || "")
+          .replace(/[يى]/g, "ی")
+          .replace(/ك/g, "ک")
+          .replace(/‌/g, " ")
+          .trim()
+          .toLowerCase();
+      };
+      input.addEventListener("input", function () {
+        const query = normalize(input.value);
+        let visible = 0;
+        groups.forEach(function (group) {
+          const parentMatch =
+            !query || normalize(group.dataset.catName).indexOf(query) !== -1;
+          let anyChild = false;
+          group
+            .querySelectorAll("[data-cat-child]")
+            .forEach(function (child) {
+              const match =
+                parentMatch ||
+                normalize(child.dataset.catName).indexOf(query) !== -1;
+              child.hidden = !match;
+              if (match) anyChild = true;
+            });
+          const show = parentMatch || anyChild;
+          group.hidden = !show;
+          if (show) visible += 1;
+        });
+        if (noResults) noResults.hidden = visible !== 0;
+        if (status) {
+          status.textContent = query
+            ? visible + " دسته پیدا شد"
+            : "";
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

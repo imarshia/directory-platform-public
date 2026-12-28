@@ -1,0 +1,44 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../../components/layout/Breadcrumbs.astro";
+import ListingCard from "../../../components/listings/ListingCard.astro";
+import ToolQaSection from "../../../components/listings/ToolQaSection.astro";
+import { alternativesFor, listingsByType } from "../../../lib/content";
+import type { Listing } from "@directory/shared";
+export function getStaticPaths() {
+  return listingsByType("tool")
+    .filter((tool) => alternativesFor(tool.id).length > 0)
+    .map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+interface Props { tool: Listing }
+const { tool } = Astro.props;
+const alternatives = alternativesFor(tool.id);
+const title = `جایگزین‌های ${tool.name} | دایرکتوری`;
+const description = `جایگزین‌های بررسی‌شده برای ${tool.name}، همراه با دلیل انتخاب، کاربرد و تفاوت‌های هر گزینه.`;
+const jsonLd = [{
+  "@context":"https://schema.org","@type":"ItemList",name:title,description,
+  itemListElement:alternatives.map((x,i)=>({"@type":"ListItem",position:i+1,name:x.tool!.name,url:new URL(`/tools/${x.tool!.slug}/`,"https://arshiasdrl.ir").href}))
+},
+{"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[
+{"@type":"ListItem",position:1,name:"خانه",item:"https://arshiasdrl.ir/"},
+{"@type":"ListItem",position:2,name:"ابزارها و منابع",item:"https://arshiasdrl.ir/tools/"},
+{"@type":"ListItem",position:3,name:tool.name,item:new URL(`/tools/${tool.slug}/`,"https://arshiasdrl.ir").href},
+{"@type":"ListItem",position:4,name:"جایگزین‌ها"}]}];
+---
+<BaseLayout title={title} description={description} canonicalPath={`/tools/${tool.slug}/alternatives/`} noindex={tool.noindex} jsonLd={jsonLd}>
+<article class="container-page py-10">
+<Breadcrumbs items={[{label:"خانه",href:"/"},{label:"ابزارها و منابع",href:"/tools/"},{label:tool.name,href:`/tools/${tool.slug}/`},{label:"جایگزین‌ها"}]} />
+<h1 class="mt-6 text-h1 font-bold">جایگزین‌های {tool.name}</h1>
+<p class="mt-4 max-w-3xl text-body-lg text-muted">{tool.summary} گزینه‌های زیر بر اساس رابطه تحریریه ثبت‌شده در سامانه معرفی شده‌اند، نه صرفا شباهت دسته‌بندی.</p>
+<div class="mt-10 space-y-8">
+{alternatives.map(({relation,tool:alt})=>(
+<section class="rounded-xl border border-border bg-surface p-6">
+<ListingCard listing={alt!} />
+{relation.reason && <p class="mt-4 text-body"><strong>دلیل پیشنهاد:</strong> {relation.reason}</p>}
+{relation.useCase && <p class="mt-2 text-body"><strong>کاربرد مناسب:</strong> {relation.useCase}</p>}
+{relation.differences && <p class="mt-2 text-body"><strong>تفاوت‌ها:</strong> {relation.differences}</p>}
+</section>))}
+</div>
+<ToolQaSection listingId={tool.id} listingName={tool.name} pageType="alternatives" />
+</article>
+</BaseLayout>

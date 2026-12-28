@@ -1,0 +1,25 @@
+---
+import type { Article } from "@directory/shared";
+import ArticleCard from "./ArticleCard.astro";
+
+/**
+ * Article grid from the "Blogs" frame: three columns, 32px column gap,
+ * 64px row gap at desktop. Every article list on the site renders its
+ * cards through this grid so the template stays identical everywhere.
+ */
+interface Props {
+  articles: Article[];
+  class?: string;
+}
+const { articles, class: className } = Astro.props;
+---
+
+<ul class:list={["article-grid", className]}>
+  {
+    articles.map((article) => (
+      <li class="article-grid-item">
+        <ArticleCard article={article} />
+      </li>
+    ))
+  }
+</ul>

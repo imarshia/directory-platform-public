@@ -1,0 +1,19 @@
+---
+import ToolDetail from "../../components/listings/ToolDetail.astro";
+import { listingsByType } from "../../lib/content";
+import type { Listing } from "@directory/shared";
+
+export function getStaticPaths() {
+  return listingsByType("tool").map((listing) => ({
+    params: { slug: listing.slug },
+    props: { listing },
+  }));
+}
+
+interface Props {
+  listing: Listing;
+}
+const { listing } = Astro.props;
+---
+
+<ToolDetail listing={listing} />

@@ -1,0 +1,125 @@
+---
+const apiBaseUrl = (import.meta.env.PUBLIC_API_BASE_URL as string | undefined)?.replace(/\/$/, "");
+const groups = [
+  {
+    title: "دسترسی سریع",
+    links: [
+      { href: "/categories/", label: "دسته‌بندی‌ها" },
+      { href: "/businesses/", label: "کسب و کار و خدمات" },
+      { href: "/articles/", label: "مقالات" },
+      { href: "/about/", label: "درباره من" },
+    ],
+  },
+  {
+    title: "درباره من",
+    links: [
+      { href: "/contact/", label: "تماس با من" },
+      { href: "/about/", label: "درباره عرشیا" },
+      { href: "/methodology/", label: "روش بررسی اطلاعات" },
+      { href: "/about/", label: "درباره دایرکتوری" },
+    ],
+  },
+  {
+    title: "قوانین و سیاست‌ها",
+    links: [
+      { href: "/disclaimer/", label: "سلب مسئولیت" },
+      { href: "/terms/", label: "شرایط استفاده" },
+      { href: "/privacy/", label: "سیاست و حریم خصوصی" },
+    ],
+  },
+];
+---
+
+<footer class="site-footer no-print">
+  <div class="footer-inner">
+    <div class="footer-main">
+      <div class="footer-about">
+        <a href="/" aria-label="دایرکتوری، صفحه اصلی" class="footer-logo">
+          <img src="/logo.svg" alt="دایرکتوری" width="68" height="40" />
+        </a>
+        <p class="footer-intro">
+          این دایرکتوری با هدف شناسایی، بررسی و تحلیل کسب‌وکارها، خدمات، ابزارهای دیجیتال و مکان‌های مختلف در ایران راه‌اندازی شده است. تلاش می‌کنم با تحقیق، جمع‌آوری اطلاعات و بررسی تجربه‌ها، شناخت دقیق‌تری از گزینه‌های موجود ارائه کنم تا انتخاب و تصمیم‌گیری برای دیگران ساده‌تر شود.
+        </p>
+        <div class="footer-groups">
+          {groups.map((group) => (
+            <div class="footer-group">
+              <h2>{group.title}</h2>
+              <nav aria-label={group.title}>
+                {group.links.map((link) => <a href={link.href}>{link.label}</a>)}
+              </nav>
+            </div>
+          ))}
+        </div>
+      </div>
+      <section class="newsletter" aria-labelledby="newsletter-title">
+        <h2 id="newsletter-title">درجریان جدیدترین مطالب باش</h2>
+        <p>برای دریافت مقالات و بروزرسانی‌های جدید، آدرس ایمیل خودت رو وارد کن!</p>
+        <form class="newsletter-form" data-newsletter-form aria-describedby="newsletter-note">
+          <label class="sr-only" for="newsletter-email">آدرس ایمیل شما</label>
+          <input id="newsletter-email" type="email" required placeholder="آدرس ایمیل شما" autocomplete="email" />
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap;border:0;padding:0;margin:-1px" />
+          <button type="submit">عضویت</button>
+        </form>
+        <p id="newsletter-note" class="newsletter-note" data-newsletter-note>فقط مقالات و به‌روزرسانی‌های جدید، بدون اسپم. هر وقت خواستی لغو کن.</p>
+      </section>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-made">ساخته شده توسط عرشیا</p>
+      <img src="/logo.svg" alt="" width="54" height="32" class="footer-bottom-logo" />
+      <p class="footer-copyright">© 2027 تمامی حقوق محفوظ است.</p>
+    </div>
+  </div>
+</footer>
+<script is:inline>
+  // Microsoft Clarity, loaded after the page is idle so it never competes
+  // with content rendering or LCP.
+  (function () {
+    function loadClarity() {
+      if (window.__clarityLoaded) return;
+      window.__clarityLoaded = true;
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function (...args) { (c[a].q = c[a].q || []).push(args); };
+        t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", "<YOUR_CLARITY_PROJECT_ID>");
+    }
+    function schedule() {
+      if ("requestIdleCallback" in window) {
+        requestIdleCallback(loadClarity, { timeout: 3000 });
+      } else {
+        setTimeout(loadClarity, 2000);
+      }
+    }
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+  })();
+</script>
+
+<script is:inline define:vars={{ apiBaseUrl }}>
+  (() => {
+    const form = document.querySelector("[data-newsletter-form]");
+    if (!form || !apiBaseUrl) return;
+    const note = document.querySelector("[data-newsletter-note]");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = form.querySelector("#newsletter-email").value.trim();
+      const website = form.querySelector("[name=website]").value;
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const r = await fetch(apiBaseUrl + "/api/public/newsletter/subscribe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, website }),
+        });
+        if (!r.ok) throw new Error("failed");
+        form.reset();
+        note.textContent = "عضو شدی! از این به بعد مقالات و به‌روزرسانی‌های جدید رو برات می‌فرستم.";
+      } catch {
+        note.textContent = "عضویت انجام نشد. ایمیلت رو چک کن و دوباره تلاش کن.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+</script>

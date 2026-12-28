@@ -1,0 +1,124 @@
+---
+import type { Article } from "@directory/shared";
+import Breadcrumbs from "../layout/Breadcrumbs.astro";
+import FinalCta from "../layout/FinalCta.astro";
+import ArticleGrid from "./ArticleGrid.astro";
+import { articleListPath } from "../../lib/content";
+
+/**
+ * Article-list page template, per Arshia's "Blogs" frame (1440x3653.72,
+ * received 2026-12-24): 1155 content, breadcrumb, H1 48/72, subtitle
+ * 18/30, 80px rhythm, 12 cards per page in the shared grid, pill
+ * pagination, then the shared final CTA. Every page that lists
+ * articles uses this template; only heading, subtitle and the slice
+ * of articles change.
+ */
+interface Props {
+  heading: string;
+  subtitle: string;
+  breadcrumbLabel: string;
+  breadcrumbItems?: { label: string; href?: string }[];
+  articles: Article[];
+  currentPage?: number;
+  totalPages?: number;
+  emptyText?: string;
+}
+const {
+  heading,
+  subtitle,
+  breadcrumbLabel,
+  breadcrumbItems,
+  articles,
+  currentPage = 1,
+  totalPages = 1,
+  emptyText = "هنوز مقاله‌ای منتشر نشده است.",
+} = Astro.props;
+
+type PageItem = number | "ellipsis";
+const pageItems: PageItem[] = (() => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const wanted = [1, currentPage - 1, currentPage, currentPage + 1, totalPages]
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b);
+  const items: PageItem[] = [];
+  for (const page of wanted) {
+    if (items.length > 0 && page - (items[items.length - 1] as number) > 1) {
+      items.push("ellipsis");
+    }
+    if (items[items.length - 1] !== page) items.push(page);
+  }
+  return items;
+})();
+---
+
+<div class="article-list">
+  <div class="article-list-head">
+    <div class="article-list-breadcrumb">
+      <Breadcrumbs items={breadcrumbItems ?? [{ label: "خانه", href: "/" }, { label: breadcrumbLabel }]} />
+    </div>
+    <h1 class="article-list-title">{heading}</h1>
+    <p class="article-list-subtitle">{subtitle}</p>
+  </div>
+
+  {
+    articles.length > 0 ? (
+      <ArticleGrid articles={articles} />
+    ) : (
+      <p class="article-list-empty">{emptyText}</p>
+    )
+  }
+
+  {
+    totalPages > 1 && (
+      <nav class="article-pagination" aria-label="صفحه‌بندی مقالات">
+        {currentPage > 1 ? (
+          <a href={articleListPath(currentPage - 1)} class="article-pagination-btn" rel="prev">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+            قبلی
+          </a>
+        ) : (
+          <span class="article-pagination-btn is-disabled" aria-disabled="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+            قبلی
+          </span>
+        )}
+        <ol class="article-pagination-pages">
+          {pageItems.map((item) =>
+            item === "ellipsis" ? (
+              <li>
+                <span class="article-pagination-ellipsis" aria-hidden="true">…</span>
+              </li>
+            ) : (
+              <li>
+                {item === currentPage ? (
+                  <span class="article-pagination-btn article-pagination-number is-current" aria-current="page" aria-label={`صفحه ${item}`}>
+                    {item}
+                  </span>
+                ) : (
+                  <a href={articleListPath(item)} class="article-pagination-btn article-pagination-number" aria-label={`صفحه ${item}`}>
+                    {item}
+                  </a>
+                )}
+              </li>
+            ),
+          )}
+        </ol>
+        {currentPage < totalPages ? (
+          <a href={articleListPath(currentPage + 1)} class="article-pagination-btn" rel="next">
+            بعدی
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+          </a>
+        ) : (
+          <span class="article-pagination-btn is-disabled" aria-disabled="true">
+            بعدی
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+          </span>
+        )}
+      </nav>
+    )
+  }
+</div>
+
+<FinalCta />

@@ -1,0 +1,184 @@
+---
+import { listingPath, type Listing } from "@directory/shared";
+import {
+  alternativeFor,
+  mediaById,
+  mediaPublicPath,
+  toolProfileFor,
+} from "../../lib/content";
+
+/**
+ * Alternative-tool card (Muse's card design, approved in the
+ * 2026-12-25 preview, placed into Arshia's alternatives-page frame
+ * where the cards were placeholders). Every value comes from the
+ * panel: the logo is the tool's cover media, the badge and stats
+ * come from the tool profile and card attributes, and the hover
+ * layer names the famous tool this one replaces, with that tool's
+ * own logo. Nothing is invented: a stat row only renders when the
+ * panel actually carries the value.
+ */
+interface Props {
+  tool: Listing;
+}
+const { tool } = Astro.props;
+const profile = toolProfileFor(tool.id);
+const logo = mediaById(tool.coverMediaId);
+const replaces = alternativeFor(tool.id).filter(Boolean) as Listing[];
+
+const attrs = tool.attributes ?? {};
+const attrText = (key: string): string | undefined => {
+  const value = attrs[key];
+  return value === null || value === undefined || value === ""
+    ? undefined
+    : String(value);
+};
+
+const isIranian =
+  attrText("kind") === "ir" ||
+  /ایران|iran/i.test(profile?.originCountry ?? "");
+const isOpenSource = profile?.isOpenSource === true;
+
+const pricingLabel: Record<string, string> = {
+  free: "رایگان",
+  freemium: "رایگان + اشتراک",
+  paid: "اشتراک ماهانه",
+  free_trial: "اشتراک با نسخه آزمایشی",
+  usage_based: "پرداخت بر اساس مصرف",
+};
+
+const stats: { label: string; value: string }[] = [];
+const pushStat = (label: string, value: string | undefined) => {
+  // Dedupe by label: the fill-in rows below repeat labels from the
+  // primary family, and without this a card missing a license showed
+  // «آخرین آپدیت» twice (seen live 2026-12-27).
+  if (value && stats.length < 3 && !stats.some((row) => row.label === label)) {
+    stats.push({ label, value });
+  }
+};
+if (isOpenSource) {
+  const stars = attrText("githubStars");
+  pushStat(
+    "ستاره گیت‌هاب",
+    stars
+      ? Number.isFinite(Number(stars))
+        ? Number(stars).toLocaleString("fa-IR")
+        : stars
+      : undefined,
+  );
+  pushStat("آخرین آپدیت", attrText("lastUpdate"));
+  pushStat("لایسنس", profile?.license ?? undefined);
+} else {
+  pushStat(
+    "مدل قیمت",
+    attrText("pricingLabel") ??
+      (profile ? pricingLabel[profile.pricingModel] : undefined),
+  );
+  pushStat(
+    "پشتیبانی فارسی",
+    profile?.persianSupport === true
+      ? "بله"
+      : profile?.persianSupport === false
+        ? "خیر"
+        : undefined,
+  );
+  pushStat("نسخه آزمایشی", attrText("trial"));
+}
+// Fill any empty slot from the other family so a well-filled panel
+// record always shows three honest rows.
+pushStat("لایسنس", profile?.license ?? undefined);
+pushStat("نسخه آزمایشی", attrText("trial"));
+pushStat("آخرین آپدیت", attrText("lastUpdate"));
+
+const hoverText = (tool.description ?? tool.summary).trim();
+const searchText = [
+  tool.name,
+  tool.summary,
+  ...replaces.map((r) => r.name),
+]
+  .join(" ")
+  .toLowerCase();
+---
+
+<article
+  class="alt-card"
+  data-alt-card
+  data-search={searchText}
+  data-updated={tool.updatedAt}
+  data-name={tool.name}
+>
+  <div class="alt-card-head">
+    {
+      logo ? (
+        <img
+          class="alt-card-logo"
+          src={mediaPublicPath(logo)}
+          alt={`لوگوی ${tool.name}`}
+          width="40"
+          height="40"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span class="alt-card-logo alt-card-logo-fallback" aria-hidden="true">
+          {tool.name.slice(0, 1)}
+        </span>
+      )
+    }
+    <h3 class="alt-card-name">
+      <a href={listingPath(tool)}>{tool.name}</a>
+    </h3>
+    {
+      isIranian && <span class="alt-badge alt-badge-ir">ایرانی</span>
+    }
+    {
+      isOpenSource && <span class="alt-badge alt-badge-oss">متن‌باز</span>
+    }
+  </div>
+  <div class="alt-card-rest">
+    <p class="alt-card-tagline">{tool.summary}</p>
+    {
+      stats.length > 0 && (
+        <dl class="alt-card-stats">
+          {stats.map((row) => (
+            <div>
+              <dt>{row.label}</dt>
+              <span class="alt-card-dots" aria-hidden="true" />
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+  </div>
+  <div class="alt-card-hover">
+    <p>{hoverText}</p>
+    {
+      replaces.length > 0 && (
+        <p class="alt-card-replaces">
+          جایگزین:
+          {replaces.map((replaced) => {
+            const replacedLogo = mediaById(replaced.coverMediaId);
+            return (
+              <span class="alt-card-replaces-item">
+                {replacedLogo && (
+                  <img
+                    class="alt-card-mini-logo"
+                    src={mediaPublicPath(replacedLogo)}
+                    alt=""
+                    width="22"
+                    height="22"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <a href={`/tools/${replaced.slug}/alternatives/`}>
+                  {replaced.name}
+                </a>
+              </span>
+            );
+          })}
+        </p>
+      )
+    }
+  </div>
+</article>

@@ -1,0 +1,10 @@
+{
+  "exports": {
+    "./global.css": "./global.css",
+    "./light.css": "./light.css"
+  },
+  "name": "@directory/design-tokens",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0"
+}

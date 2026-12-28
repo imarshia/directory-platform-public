@@ -1,0 +1,21 @@
+{
+  // Cloudflare account: public website, static assets deployment.
+  // The tiny Worker in worker/index.ts runs first ONLY for legacy /en and
+  // /fa paths (assets.run_worker_first below) to answer real 301s, because
+  // Workers Static Assets ignores _redirects. Ordinary page visits never
+  // invoke Worker code and never consume Workers requests or D1 queries.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "directory-public",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // workers.dev subdomain disabled 2026-12-25: apex arshiasdrl.ir is the only public address.
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/en", "/en/*", "/fa", "/fa/*"],
+  },
+  "observability": { "enabled": false },
+  // Custom domain arshiasdrl.ir is attached manually in the Cloudflare account.
+  // See docs/CLOUDFLARE_SETUP.md. Do not add routes here without checking DNS.
+}

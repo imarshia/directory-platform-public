@@ -1,0 +1,283 @@
+---
+import { listingPath, type Listing } from "@directory/shared";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../layout/Breadcrumbs.astro";
+import ListingCard from "./ListingCard.astro";
+import ToolDetails from "./ToolDetails.astro";
+import ToolLongDescription from "./ToolLongDescription.astro";
+import ToolQaSection from "./ToolQaSection.astro";
+import ReviewForm from "../react/ReviewForm";
+import {
+  categoryById,
+  cityById,
+  mediaById,
+  mediaPublicPath,
+  relatedListings,
+  reviewAggregateForListing, toolProfileFor,
+  reviewsForListing,
+} from "../../lib/content";
+
+interface Props {
+  listing: Listing;
+}
+const { listing } = Astro.props;
+const category = categoryById(listing.categoryId);
+const city = cityById(listing.cityId);
+const cover = mediaById(listing.coverMediaId);
+const related = relatedListings(listing);
+const reviews = reviewsForListing(listing.id);
+const aggregate = reviewAggregateForListing(listing.id);
+const apiBaseUrl = import.meta.env.PUBLIC_API_BASE_URL as string | undefined;
+const stars = (rating: number) =>
+  "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating));
+
+const section =
+  listing.type === "business"
+    ? { href: "/businesses/", label: "کسب‌وکارها و خدمات" }
+    : listing.type === "place"
+      ? { href: "/places/", label: "مکان‌ها و راهنمای شهر" }
+      : { href: "/tools/", label: "ابزارها و منابع" };
+
+const sourceLabel = {
+  personal_experience: "تجربه شخصی",
+  research: "بررسی و تحقیق",
+  official_source: "منبع رسمی",
+  community_suggestion: "پیشنهاد کاربران",
+}[listing.sourceType];
+
+const verificationLabel = {
+  unverified: "تأییدنشده",
+  checked: "اطلاعات بررسی‌شده",
+  needs_recheck: "نیازمند بررسی مجدد",
+}[listing.verificationStatus];
+
+const lastChecked = listing.lastCheckedAt
+  ? new Intl.DateTimeFormat("fa-IR-u-nu-latn", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(listing.lastCheckedAt))
+  : null;
+
+const schemaType =
+  listing.type === "business"
+    ? "LocalBusiness"
+    : listing.type === "place"
+      ? "Place"
+      : "SoftwareApplication";
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": schemaType,
+    name: listing.name,
+    description: listing.summary,
+    url: new URL(listingPath(listing), "https://arshiasdrl.ir").href,
+    ...(listing.websiteUrl ? { sameAs: [listing.websiteUrl] } : {}),
+    ...(listing.type === "tool" && toolProfileFor(listing.id)?.platforms.length ? { operatingSystem: toolProfileFor(listing.id)!.platforms.join(", ") } : {}),
+    ...(listing.type === "tool" && category ? { applicationCategory: category.name } : {}),
+    ...(listing.phone ? { telephone: listing.phone } : {}),
+    ...(listing.address
+      ? { address: { "@type": "PostalAddress", streetAddress: listing.address } }
+      : {}),
+    ...(aggregate && reviews.length > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: aggregate.averageRating,
+            reviewCount: aggregate.reviewCount,
+          },
+        }
+      : {}),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "خانه", item: "https://arshiasdrl.ir/" },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: section.label,
+        item: new URL(section.href, "https://arshiasdrl.ir").href,
+      },
+      { "@type": "ListItem", position: 3, name: listing.name },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={listing.metaTitle ?? `${listing.name} | دایرکتوری`}
+  description={listing.metaDescription ?? listing.summary}
+  canonicalPath={listing.canonicalUrl ?? listingPath(listing)}
+  noindex={listing.noindex}
+  jsonLd={jsonLd}
+>
+  <article class="container-page py-10">
+    <Breadcrumbs
+      items={[
+        { label: "خانه", href: "/" },
+        { label: section.label, href: section.href },
+        ...(category
+          ? [{ label: category.name, href: `/categories/${category.slug}/` }]
+          : []),
+        { label: listing.name },
+      ]}
+    />
+
+    <div class="mt-6 grid gap-10 lg:grid-cols-[1fr_360px]">
+      <div class="reading-column">
+        <h1 class="text-h1 font-bold">{listing.name}</h1>
+        <p class="mt-4 text-body-sm text-muted">
+          {category?.name}
+          {city && <span> · {city.name}، {city.province}</span>}
+        </p>
+        <p class="mt-6 text-body-lg">{listing.summary}</p>
+        {
+          listing.description && (
+            <div class="mt-6 space-y-4 text-body">
+              {listing.description
+                .split(/\n{2,}/)
+                .map((paragraph) => <p>{paragraph}</p>)}
+            </div>
+          )
+        }
+
+        <ToolLongDescription listing={listing} />
+        <ToolDetails listing={listing} />
+        <section aria-labelledby="source-title" class="mt-10 rounded-xl border border-border bg-surface-2 p-6">
+          <h2 id="source-title" class="text-h3 font-semibold">منبع و وضعیت اطلاعات</h2>
+          <ul class="mt-4 space-y-2 text-body-sm">
+            <li>نوع منبع: {sourceLabel}</li>
+            <li>وضعیت بررسی: {verificationLabel}</li>
+            {
+              lastChecked && (
+                <li>
+                  آخرین بررسی: <time datetime={listing.lastCheckedAt} dir="ltr">{lastChecked}</time>
+                </li>
+              )
+            }
+            {
+              listing.sourceUrl && (
+                <li>
+                  <a
+                    href={listing.sourceUrl}
+                    rel="noopener noreferrer"
+                    class="text-accent-text underline"
+                  >
+                    مشاهده منبع
+                  </a>
+                </li>
+              )
+            }
+          </ul>
+        </section>
+
+        <section aria-labelledby="reviews-title" class="mt-10 rounded-xl border border-border bg-surface p-6">
+          <h2 id="reviews-title" class="text-h3 font-semibold">نظرها و امتیاز کاربران</h2>
+          {
+            aggregate && reviews.length > 0 ? (
+              <>
+                <p class="mt-4 text-body">
+                  <span dir="ltr" aria-hidden="true" class="text-accent-text">{stars(aggregate.averageRating)}</span>{" "}
+                  <span dir="ltr">{aggregate.averageRating}</span> از ۵، بر اساس{" "}
+                  {aggregate.reviewCount} نظر تاییدشده
+                </p>
+                <ul class="mt-4 space-y-4">
+                  {reviews.map((review) => (
+                    <li class="border-t border-border pt-4">
+                      <p class="text-body-sm font-semibold">
+                        {review.authorName}{" "}
+                        <span dir="ltr" aria-label={`${review.rating} از ۵`} class="text-accent-text">
+                          {stars(review.rating)}
+                        </span>
+                      </p>
+                      <p class="mt-2 text-body">{review.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p class="mt-4 text-body-sm text-muted">هنوز نظر تاییدشده‌ای ثبت نشده است.</p>
+            )
+          }
+          <ReviewForm client:load listingId={listing.id} apiBaseUrl={apiBaseUrl} />
+        </section>
+      </div>
+
+      <aside class="space-y-4">
+        {
+          cover && (
+            <img
+              src={mediaPublicPath(cover)}
+              alt={cover.altText ?? listing.name}
+              width="720"
+              height="450"
+              loading="eager"
+              decoding="async"
+              class="aspect-[8/5] w-full rounded-xl border border-border bg-surface-2 object-cover"
+            />
+          )
+        }
+        <div class="rounded-xl border border-border bg-surface p-6">
+          <h2 class="text-h3 font-semibold">دسترسی سریع</h2>
+          <ul class="mt-4 space-y-4 text-body-sm">
+            {
+              listing.websiteUrl && (
+                <li>
+                  <a
+                    href={listing.websiteUrl}
+                    rel="noopener noreferrer"
+                    class="btn btn-primary w-full px-6"
+                  >
+                    وب‌سایت رسمی
+                  </a>
+                </li>
+              )
+            }
+            {
+              listing.phone && (
+                <li>
+                  تلفن:{" "}
+                  <a href={`tel:${listing.phone}`} dir="ltr" class="text-accent-text">
+                    {listing.phone}
+                  </a>
+                </li>
+              )
+            }
+            {listing.address && <li>نشانی: {listing.address}</li>}
+            {
+              city && (
+                <li>
+                  شهر:{" "}
+                  <a href={`/cities/${city.slug}/`} class="text-accent-text">
+                    {city.name}
+                  </a>
+                </li>
+              )
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section aria-labelledby="related-title" class="mt-16">
+          <h2 id="related-title" class="text-h2 font-bold">
+            موارد مرتبط
+          </h2>
+          <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((item) => (
+              <ListingCard listing={item} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+    {listing.type === "tool" && (
+      <ToolQaSection listingId={listing.id} listingName={listing.name} pageType="tool" />
+    )}
+  </article>
+</BaseLayout>

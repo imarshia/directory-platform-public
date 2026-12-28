@@ -1,0 +1,41 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ArticleList from "../../components/content/ArticleList.astro";
+import {
+  ARTICLES_PER_PAGE,
+  articleListPath,
+  sortedPublishedArticles,
+} from "../../lib/content";
+import type { Article } from "@directory/shared";
+
+export function getStaticPaths({ paginate }: { paginate: (data: Article[], options: { pageSize: number }) => unknown }) {
+  return paginate(sortedPublishedArticles, { pageSize: ARTICLES_PER_PAGE });
+}
+
+interface Props {
+  page: {
+    data: Article[];
+    currentPage: number;
+    lastPage: number;
+  };
+}
+const { page } = Astro.props;
+const isFirstPage = page.currentPage === 1;
+---
+
+<BaseLayout
+  title={isFirstPage ? "مقالات | دایرکتوری" : `مقالات | صفحه ${page.currentPage} | دایرکتوری`}
+  description="راهنماها، مطالب آموزشی و تازه‌ترین نکات برای انتخاب بهتر و شناخت دنیای کسب‌وکارها، ابزارها و مکان‌ها."
+  canonicalPath="/articles/"
+  prevPath={page.currentPage > 1 ? articleListPath(page.currentPage - 1) : undefined}
+  nextPath={page.currentPage < page.lastPage ? articleListPath(page.currentPage + 1) : undefined}
+>
+  <ArticleList
+    heading="مقالات"
+    subtitle="راهنماها، مطالب آموزشی و تازه‌ترین نکات برای انتخاب بهتر و شناخت دنیای کسب‌وکارها، ابزارها و مکان‌ها"
+    breadcrumbLabel="مقالات"
+    articles={page.data}
+    currentPage={page.currentPage}
+    totalPages={page.lastPage}
+  />
+</BaseLayout>

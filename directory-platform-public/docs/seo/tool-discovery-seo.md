@@ -1,0 +1,3 @@
+# Tool discovery SEO
+
+Canonical tool `/tools/[slug]/`; alternatives `/tools/[slug]/alternatives/` only when at least one published relation to a published tool exists. Existing category pages remain canonical category architecture. Tool pages use existing meta/canonical/noindex controls, breadcrumbs and SoftwareApplication only with supported fields; no offers, prices or ratings are invented. Alternatives use ItemList. Comparison articles retain Article schema and link canonical tools. Draft/unpublished content is absent from export, search and sitemap; noindex tool alternatives are excluded from sitemap. Filters stay client-side/query state and do not create indexable combinations.

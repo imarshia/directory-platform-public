@@ -1,0 +1,81 @@
+---
+import type { Listing } from "@directory/shared";
+import { parseLongText } from "../../lib/long-text";
+import { sanitizeArticleHtml } from "@directory/shared";
+
+/**
+ * Long-form «توضیحات بیشتر» section for tool detail pages.
+ * Markup/classes are deliberately separable (tool-long-*) so the Figma
+ * redesign can restyle this block in one place.
+ */
+interface Props {
+  listing: Listing;
+}
+const { listing } = Astro.props;
+const longDescription =
+  typeof listing.attributes.longDescription === "string"
+    ? listing.attributes.longDescription.trim()
+    : "";
+const fallbackDescription =
+  !longDescription &&
+  listing.description &&
+  listing.description.trim() !== listing.summary.trim()
+    ? listing.description.trim()
+    : "";
+const bodyText = longDescription || fallbackDescription;
+const isHtml = bodyText.trimStart().startsWith("<");
+const safeHtml = isHtml ? sanitizeArticleHtml(bodyText) : "";
+const blocks = bodyText && !isHtml ? parseLongText(bodyText) : [];
+const features =
+  typeof listing.attributes.features === "string"
+    ? listing.attributes.features
+        .split("،")
+        .map((feature) => feature.trim())
+        .filter(Boolean)
+    : [];
+---
+
+{
+  listing.type === "tool" && (blocks.length > 0 || safeHtml) && (
+    <section
+      aria-labelledby="tool-long-description-title"
+      class="tool-long-description mt-10"
+    >
+      <h2
+        id="tool-long-description-title"
+        class="tool-long-description-title text-h3 font-semibold"
+      >
+        درباره {listing.name}
+      </h2>
+      {isHtml ? (<div class="tool-long-description-body tool-long-html mt-4 text-body" set:html={safeHtml} />) : (<div class="tool-long-description-body mt-4 space-y-4 text-body">
+        {blocks.map((block) =>
+          block.type === "heading" ? (
+            <h3 class="tool-long-subheading">
+              {block.segments.map((seg) => (seg.bold ? <strong>{seg.text}</strong> : seg.text))}
+            </h3>
+          ) : block.type === "list" ? (
+            <ul class="tool-long-list">
+              {block.items.map((item) => (
+                <li>{item.map((seg) => (seg.bold ? <strong>{seg.text}</strong> : seg.text))}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{block.segments.map((seg) => (seg.bold ? <strong>{seg.text}</strong> : seg.text))}</p>
+          ),
+        )}
+      </div>)}
+      {features.length > 0 && (
+        <>
+          <h3 class="tool-long-description-features-title mt-6 font-semibold">
+            قابلیت‌های کلیدی
+          </h3>
+          <ul class="tool-long-description-features mt-3 list-disc space-y-2 ps-5 text-body">
+            {features.map((feature) => (
+              <li>{feature}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}

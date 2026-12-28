@@ -1,0 +1,29 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-site
+  X-DNS-Prefetch-Control: off
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://directory-admin.example.workers.dev https://*.clarity.ms; object-src 'none'; base-uri 'self'; form-action 'self' https://directory-admin.example.workers.dev; frame-ancestors 'self'
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/media/*
+  Cache-Control: public, max-age=604800
+
+/search-index.json
+  Cache-Control: public, max-age=3600
+  X-Robots-Tag: noindex
+
+/search/*
+  X-Robots-Tag: noindex, follow
+
+/login/*
+  X-Robots-Tag: noindex, follow
+
+/api/*
+  X-Robots-Tag: noindex

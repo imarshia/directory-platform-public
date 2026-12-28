@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. Never commit real values.
+BETTER_AUTH_SECRET=local-only-long-random-value
+CONTENT_EXPORT_TOKEN=local-only-export-token
+SETUP_TOKEN=local-only-setup-token
+# GITHUB_ACTIONS_TOKEN=
+# GITHUB_OWNER=your-github-username
+# GITHUB_REPOSITORY=directory-platform

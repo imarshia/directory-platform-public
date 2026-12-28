@@ -1,0 +1,44 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ArticleList from "../../components/content/ArticleList.astro";
+import {
+  articlesForCategory,
+  categoryAncestors,
+  categoryPath,
+  publishedCategories,
+} from "../../lib/content";
+import type { Category } from "@directory/shared";
+
+export function getStaticPaths() {
+  return publishedCategories.map((category) => ({
+    params: { slug: category.slug },
+    props: { category },
+  }));
+}
+
+interface Props { category: Category; }
+const { category } = Astro.props;
+const articles = articlesForCategory(category.id);
+const ancestors = categoryAncestors(category).reverse();
+const canonicalPath = category.canonicalUrl ?? categoryPath(category);
+---
+<BaseLayout
+  title={category.metaTitle ?? `${category.name} | دایرکتوری`}
+  description={category.metaDescription ?? category.description ?? `مقاله‌ها و راهنماهای ${category.name} در دایرکتوری.`}
+  canonicalPath={canonicalPath}
+  noindex={category.noindex}
+>
+  <ArticleList
+    heading={category.name}
+    subtitle={category.description ?? `مقاله‌ها و راهنماهای ${category.name} در دایرکتوری.`}
+    breadcrumbLabel={category.name}
+    breadcrumbItems={[
+      { label: "خانه", href: "/" },
+      { label: "دسته‌بندی‌ها", href: "/categories/" },
+      ...ancestors.map((ancestor) => ({ label: ancestor.name, href: categoryPath(ancestor) })),
+      { label: category.name },
+    ]}
+    articles={articles}
+    emptyText="هنوز مقاله‌ای در این دسته منتشر نشده است."
+  />
+</BaseLayout>
