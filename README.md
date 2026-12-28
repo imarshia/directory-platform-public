@@ -409,3 +409,7 @@ See the live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
 Released under the [MIT License](LICENSE). You are free to use, study,
 modify and share this code with attribution. Provided as-is, without
 warranty of any kind.
+
+**English:** This public showcase copy is released under the [MIT License](LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and/or sell copies of this showcase copy, provided that the copyright notice and the permission notice in the [LICENSE](LICENSE) file are included in all copies or substantial portions of it. It is provided "as is", without warranty of any kind.
+
+**فارسی:** این نسخهٔ عمومی و نمایشی تحت [مجوز MIT](LICENSE) منتشر شده است. می‌توانید از این نسخهٔ نمایشی استفاده کنید، آن را کپی، تغییر، ادغام، منتشر و توزیع کنید، برای آن مجوز فرعی بدهید و/یا نسخه‌هایی از آن را بفروشید؛ مشروط بر اینکه اطلاعیهٔ حق نشر و متن مجوز موجود در فایل [LICENSE](LICENSE) در همهٔ نسخه‌ها یا بخش‌های اساسی آن حفظ شود. این نسخه «همان‌گونه که هست» و بدون هیچ‌گونه ضمانتی ارائه می‌شود.
