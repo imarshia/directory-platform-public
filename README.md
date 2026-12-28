@@ -54,10 +54,16 @@
 
 ## درباره من
 
-من **عرشیا صدرالذاکرین** هستم، طراح محصول (UI/UX) از بجنورد و دانشجوی
-مدیریت بازرگانی. تمرکزم روی سه چیزه: برند شخصی، سئو و طراحی رابط کاربری.
-باور دارم طراحی خوب فقط زیبایی نیست؛ باید به کسب‌وکار کمک کنه رشد کنه و
-برای کاربر ارزش واقعی بسازه.
+من **عرشیا صدرالذاکرین** هستم، طراح محصول (Product Designer) از بجنورد و
+دانشجوی مدیریت بازرگانی. طراحی UI/UX این پروژه با خودمه: از ایده و
+ساختار محصول تا دیزاین سیستم، چیدمان RTL، تایپوگرافی فارسی و جزئیات
+رابط کاربری پنل مدیریت و سایت عمومی رو خودم طراحی کردم و بعد با کمک
+ابزارهای هوش مصنوعی پیاده‌سازیش کردم.
+
+تمرکزم روی سه چیزه: برند شخصی، سئو و طراحی محصول. باور دارم طراحی خوب
+فقط زیبایی نیست؛ باید به کسب‌وکار کمک کنه رشد کنه و برای کاربر ارزش
+واقعی بسازه. این پروژه برای من همینه: یه محصول واقعی که هم طراحی‌ش
+مال خودمه، هم سئوش رو خودم جلو می‌برم.
 
 سایت زنده پروژه: [arshiasdrl.ir](https://arshiasdrl.ir)
 
@@ -381,10 +387,15 @@ a live example anyone can open and judge.
 
 ## About the author
 
-**Arshia Sadralzakerin** is a UI/UX product designer from Bojnurd, Iran, and
-a business management student. His focus trio is personal branding, SEO and
-UI/UX design. He believes good design is not only about beauty; it should
-help a business grow and create real value for its users.
+**Arshia Sadralzakerin** is a product designer from Bojnurd, Iran, and a
+business management student. The UI/UX design of this project is his own
+work: product structure, design system, RTL layout, Persian typography and
+the interface details of both the public site and the admin panel, then
+implemented with AI-assisted development.
+
+His focus trio is personal branding, SEO and product design. He believes
+good design is not only about beauty; it should help a business grow and
+create real value for its users.
 
 Live site: [arshiasdrl.ir](https://arshiasdrl.ir)
 
