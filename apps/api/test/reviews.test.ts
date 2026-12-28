@@ -89,6 +89,7 @@ beforeAll(async () => {
     "0008_article_body_format.sql",
     "0011_article_faqs.sql",
     "0013_article_categories.sql",
+    "0017_two_factor.sql",
   ]) {
     db.exec(
       readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),

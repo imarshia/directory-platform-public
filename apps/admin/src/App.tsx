@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import { api, ApiError, type AdminUser, type Overview } from "./lib/api";
 import {
+  normalizeBackupCode,
+  secondFactorErrorMessage,
+} from "./lib/mfa-recovery";
+import {
   articleFields,
   categoryFields,
   MediaPage,
@@ -32,6 +36,7 @@ import { AlternativeWizard } from "./alternative-wizard";
 import { AlternativesEditor } from "./alternative-editor";
 import { PagesPage } from "./pages-page";
 import { UsersPage } from "./users-page";
+import { MfaSettings } from "./mfa-settings";
 
 type View =
   | "dashboard"
@@ -94,16 +99,34 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [secondFactor, setSecondFactor] = useState(false);
+  const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api.signIn(email, password);
-      onSignedIn();
-    } catch {
-      setError("ورود انجام نشد. ایمیل و رمز عبور را بررسی کن.");
+      if (secondFactor) {
+        if (useRecovery) await api.verifyBackupCode(normalizeBackupCode(code));
+        else await api.verifyTotp(code.trim());
+        onSignedIn();
+        return;
+      }
+      const result = await api.signIn(email, password);
+      if (result.twoFactorRedirect) setSecondFactor(true);
+      else onSignedIn();
+    } catch (err) {
+      setError(
+        secondFactor
+          ? secondFactorErrorMessage(
+              err instanceof ApiError ? err.status : undefined,
+              err instanceof ApiError ? err.code : undefined,
+              useRecovery,
+            )
+          : "ورود انجام نشد. ایمیل و رمز عبور را بررسی کن.",
+      );
     } finally {
       setBusy(false);
     }
@@ -119,6 +142,50 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
         <p className="mt-2 text-body-sm text-muted">
           ثبت‌نام عمومی وجود ندارد. فقط مدیر سایت می‌تواند وارد شود.
         </p>
+        {secondFactor ? (
+          <div className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="code" className="text-body-sm font-semibold">
+                {useRecovery ? "کد بازیابی" : "کد برنامه احراز هویت"}
+              </label>
+              <input
+                id="code"
+                required
+                autoComplete="one-time-code"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode={useRecovery ? "text" : "numeric"}
+                placeholder={useRecovery ? "XXXXX-XXXXX" : undefined}
+                dir="ltr"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-2 h-12 w-full rounded-lg border border-border bg-field px-4 text-left font-mono"
+              />
+              {useRecovery && (
+                <p className="mt-2 text-body-sm text-muted">
+                  قالب کد بازیابی{" "}
+                  <span dir="ltr" className="font-mono">XXXXX-XXXXX</span> است
+                  و حروف بزرگ و کوچک باید دقیقاً مثل کد ذخیره‌شده باشند. هر
+                  کد فقط یک بار کار می‌کند.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              className="text-body-sm font-semibold text-accent-text"
+              onClick={() => {
+                setUseRecovery(!useRecovery);
+                setCode("");
+                setError(null);
+              }}
+            >
+              {useRecovery
+                ? "استفاده از کد برنامه احراز هویت"
+                : "گوشی را نداری؟ از کد بازیابی استفاده کن"}
+            </button>
+          </div>
+        ) : (
         <div className="mt-6 space-y-4">
           <div>
             <label htmlFor="email" className="text-body-sm font-semibold">
@@ -151,6 +218,7 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
             />
           </div>
         </div>
+        )}
         {error && (
           <p
             role="alert"
@@ -165,7 +233,7 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
           isDisabled={busy}
           className="mt-6 h-12 w-full"
         >
-          {busy ? "در حال ورود..." : "ورود"}
+          {busy ? "در حال ورود..." : secondFactor ? "تایید کد" : "ورود"}
         </Button>
       </form>
     </main>
@@ -466,13 +534,10 @@ export default function App() {
           ) : (
             <>
               <h1 className="text-h1 font-bold">تنظیمات</h1>
-              <section className="mt-6 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-                <p className="text-h3 font-semibold">هنوز ساخته نشده است</p>
-                <p className="mx-auto mt-3 max-w-xl text-body-sm text-muted">
-                  ورود مدیر، نشست امن و حالت روشن و تیره فعال است. صفحه تنظیمات
-                  و مدیریت کاربران فاز بعدی است.
-                </p>
-              </section>
+              <MfaSettings
+                enabled={Boolean(user.twoFactorEnabled)}
+                onChanged={() => void loadSession()}
+              />
             </>
           )}
         </main>

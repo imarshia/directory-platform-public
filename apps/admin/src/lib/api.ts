@@ -14,6 +14,12 @@ export interface AdminUser {
   id: string;
   email: string;
   name: string;
+  twoFactorEnabled?: boolean;
+}
+
+export interface SignInResult {
+  twoFactorRedirect?: boolean;
+  twoFactorMethods?: string[];
 }
 
 export interface RegisteredUser {
@@ -76,13 +82,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       error?: string;
+      code?: string;
       message?: string;
       suggestion?: string;
     } | null;
     throw new ApiError(
       response.status,
       body?.message ?? body?.error ?? `خطای ${response.status}`,
-      body?.error,
+      body?.code ?? body?.error,
       body?.suggestion,
     );
   }
@@ -92,10 +99,35 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   me: () => request<{ user: AdminUser }>("/api/admin/me"),
   signIn: (email: string, password: string) =>
-    request("/api/auth/sign-in/email", {
+    request<SignInResult>("/api/auth/sign-in/email", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  verifyTotp: (code: string) =>
+    request("/api/auth/two-factor/verify-totp", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  verifyBackupCode: (code: string) =>
+    request("/api/auth/two-factor/verify-backup-code", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  enableTwoFactor: (password: string) =>
+    request<{ totpURI: string; backupCodes: string[] }>(
+      "/api/auth/two-factor/enable",
+      { method: "POST", body: JSON.stringify({ password }) },
+    ),
+  disableTwoFactor: (password: string) =>
+    request("/api/auth/two-factor/disable", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+  generateBackupCodes: (password: string) =>
+    request<{ status: boolean; backupCodes: string[] }>(
+      "/api/auth/two-factor/generate-backup-codes",
+      { method: "POST", body: JSON.stringify({ password }) },
+    ),
   signOut: () => request("/api/auth/sign-out", { method: "POST", body: "{}" }),
   overview: () => request<Overview>("/api/admin/overview"),
   users: () => request<{ users: RegisteredUser[] }>("/api/admin/users"),

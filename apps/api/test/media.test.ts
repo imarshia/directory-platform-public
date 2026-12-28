@@ -229,3 +229,118 @@ describe("image metadata stripping", () => {
     expect(declared).toBe(out.length - 8);
   });
 });
+
+import { avifSensitiveMetadata } from "../src/media";
+
+describe("AVIF sensitive metadata scan", () => {
+  const u32 = (value: number) => [
+    (value >> 24) & 255,
+    (value >> 16) & 255,
+    (value >> 8) & 255,
+    value & 255,
+  ];
+  const box = (type: string, ...payload: number[][]) => {
+    const body = payload.flat();
+    return [...u32(8 + body.length), ...ascii(type), ...body];
+  };
+  const fullBox = (type: string, version: number, ...payload: number[][]) =>
+    box(type, [version, 0, 0, 0], ...payload);
+  const ftyp = box("ftyp", ascii("avif"), u32(0), ascii("avif"), ascii("mif1"));
+  // infe v2: item_ID, protection index, item_type, item_name, then
+  // content_type for mime items.
+  const infeV2 = (itemType: string, contentType?: string) =>
+    fullBox(
+      "infe",
+      2,
+      [0, 1, 0, 0],
+      ascii(itemType),
+      [0],
+      contentType ? [...ascii(contentType), 0] : [],
+    );
+  const metaWithItems = (...items: number[][]) =>
+    fullBox(
+      "meta",
+      0,
+      fullBox("hdlr", 0, u32(0), ascii("pict"), u32(0), u32(0), u32(0), [0]),
+      fullBox("iinf", 0, [0, items.length], ...items),
+    );
+  const mdat = box("mdat", [1, 2, 3, 4]);
+
+  it("accepts a clean AVIF and leaves it byte-identical", () => {
+    const clean = new Uint8Array([
+      ...ftyp,
+      ...metaWithItems(infeV2("av01")),
+      ...mdat,
+    ]);
+    expect(avifSensitiveMetadata(clean)).toBeNull();
+    expect(stripImageMetadata(clean, "image/avif")).toEqual(clean);
+  });
+
+  it("rejects AVIF with an Exif item", () => {
+    const withExif = new Uint8Array([
+      ...ftyp,
+      ...metaWithItems(infeV2("av01"), infeV2("Exif")),
+      ...mdat,
+    ]);
+    expect(avifSensitiveMetadata(withExif)).toBe("exif");
+  });
+
+  it("rejects AVIF with an XMP mime item", () => {
+    const withXmp = new Uint8Array([
+      ...ftyp,
+      ...metaWithItems(infeV2("av01"), infeV2("mime", "application/rdf+xml")),
+      ...mdat,
+    ]);
+    expect(avifSensitiveMetadata(withXmp)).toBe("xmp");
+  });
+
+  it("rejects legacy infe v0 XMP declarations", () => {
+    const legacy = fullBox(
+      "infe",
+      0,
+      [0, 2, 0, 0],
+      [...ascii("xmp"), 0],
+      [...ascii("application/rdf+xml"), 0],
+    );
+    const file = new Uint8Array([
+      ...ftyp,
+      ...metaWithItems(infeV2("av01"), legacy),
+      ...mdat,
+    ]);
+    expect(avifSensitiveMetadata(file)).toBe("xmp");
+  });
+
+  it("rejects the standard XMP uuid box", () => {
+    const uuid = box("uuid", [
+      0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99,
+      0x94, 0x91, 0xe3, 0xaf, 0xac,
+    ]);
+    const file = new Uint8Array([
+      ...ftyp,
+      ...metaWithItems(infeV2("av01")),
+      ...uuid,
+      ...mdat,
+    ]);
+    expect(avifSensitiveMetadata(file)).toBe("xmp");
+  });
+
+  it("fails closed on malformed AVIF without crashing", () => {
+    // Truncated meta box.
+    expect(
+      avifSensitiveMetadata(new Uint8Array([...ftyp, 0, 0, 1, 0, ...ascii("meta"), 0, 0])),
+    ).toBe("malformed");
+    // Meta without iinf item declarations.
+    expect(
+      avifSensitiveMetadata(
+        new Uint8Array([...ftyp, ...fullBox("meta", 0), ...mdat]),
+      ),
+    ).toBe("malformed");
+    // Still-image AVIF with no meta box at all.
+    expect(avifSensitiveMetadata(new Uint8Array([...ftyp, ...mdat]))).toBe(
+      "malformed",
+    );
+    // Garbage and empty input.
+    expect(avifSensitiveMetadata(new Uint8Array([1, 2, 3]))).toBe("malformed");
+    expect(avifSensitiveMetadata(new Uint8Array([]))).toBe("malformed");
+  });
+});

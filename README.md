@@ -258,7 +258,14 @@ time, so they are indexable without any runtime database read.
   repository. Environment examples list names only.
 - Public write endpoints sit under a dedicated public API prefix with
   CSRF rules, captcha, honeypot and fail-closed rate limiting.
-- Image uploads strip EXIF/metadata for JPEG, PNG and WebP.
+- Image uploads strip EXIF/metadata for JPEG, PNG and WebP; AVIF files
+  carrying EXIF/XMP metadata are rejected instead of rewritten.
+- Admin login supports TOTP two-factor authentication with one-time
+  recovery codes (regenerating codes invalidates the old set).
+- Content export fails closed: unexpected database errors abort the
+  export instead of silently publishing an incomplete snapshot.
+- Weekly backups are restore-tested: checksum verification, import into
+  a scratch database, integrity check and row-count sanity checks.
 - The production repository is private because its weekly database backup
   artifacts contain personal data; this showcase copy exists so the code
   can be shared safely.
@@ -357,8 +364,7 @@ publish guard.
 - Further alternatives waves beyond the first AI tools wave, with complete
   data per tool.
 - Long-form, human-written descriptions for every tool page.
-- Backup restore drill, admin MFA, and continued technical SEO cleanup
-  from Search Console data.
+- Continued technical SEO cleanup from Search Console data.
 
 ## Why I built this
 
@@ -403,6 +409,14 @@ Live site: [arshiasdrl.ir](https://arshiasdrl.ir)
 
 See the live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
 [arshiasdrl.ir/alternatives](https://arshiasdrl.ir/alternatives/).
+
+
+## به‌روزرسانی‌های امنیتی اخیر
+
+- ورود مدیر با احراز هویت دومرحله‌ای TOTP و کدهای بازیابی یک‌بارمصرف
+- رد شدن فایل AVIF دارای متادیتای EXIF یا XMP، بدون دستکاری ساختار فایل
+- خروجی محتوا در خطای غیرمنتظره دیتابیس متوقف می‌شود و نسخه ناقص منتشر نمی‌شود
+- تست بازیابی بک‌آپ هفتگی روی دیتابیس آزمایشی با بررسی چک‌سام و سلامت داده
 
 ## License
 

@@ -55,7 +55,14 @@ export async function loadPageSeoOverrides(
     "SELECT * FROM page_seo_overrides ORDER BY path ASC",
   )
     .all<Row>()
-    .catch(() => ({ results: [] as Row[] }));
+    .catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        /no such table:?\s*page_seo_overrides\b/i.test(error.message)
+      )
+        return { results: [] as Row[] };
+      throw error;
+    });
   return results.map(mapPageSeoOverride);
 }
 

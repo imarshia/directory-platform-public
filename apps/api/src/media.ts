@@ -200,14 +200,236 @@ export function dimensionsWithinLimits(dimensions: ImageDimensions | null): bool
 }
 
 /**
+ * Read-only AVIF sensitive-metadata scan. AVIF metadata lives as items
+ * declared in meta > iinf > infe: item_type "Exif" for EXIF, and
+ * item_type "mime" with content_type "application/rdf+xml" for XMP
+ * (older infe versions carry the content type without an item_type).
+ * A top-level or meta-level "uuid" box with the standard XMP UUID, an
+ * "xml " box, or a direct "Exif" box also counts. The file structure
+ * is never rewritten: uploads with sensitive metadata are rejected so
+ * the owner re-exports stripped or uses WebP, whose metadata we strip.
+ * Returns the finding, or null when the AVIF is provably clean.
+ * Structurally unparseable AVIF returns "malformed" (fail closed: a
+ * file whose item declarations cannot be read cannot be proven clean).
+ */
+export type AvifMetadataFinding = "exif" | "xmp" | "malformed";
+
+interface IsoBox {
+  type: string;
+  contentStart: number;
+  end: number;
+}
+
+// Bounded box iterator: every declared size must fit inside the parent
+// range, largesize (size 1) and to-end-of-parent (size 0) included.
+function parseIsoBoxes(
+  bytes: Uint8Array,
+  start: number,
+  end: number,
+): IsoBox[] | null {
+  const boxes: IsoBox[] = [];
+  let offset = start;
+  while (offset < end) {
+    if (offset + 8 > end) return null;
+    const size32 = u32be(bytes, offset);
+    const type = brandAt(bytes, offset + 4);
+    let headerSize = 8;
+    let size: number;
+    if (size32 === 1) {
+      if (offset + 16 > end) return null;
+      const large = new DataView(
+        bytes.buffer,
+        bytes.byteOffset + offset + 8,
+        8,
+      ).getBigUint64(0);
+      if (large > BigInt(end - offset)) return null;
+      size = Number(large);
+      headerSize = 16;
+    } else if (size32 === 0) {
+      size = end - offset;
+    } else {
+      size = size32;
+    }
+    if (size < headerSize || offset + size > end) return null;
+    boxes.push({ type, contentStart: offset + headerSize, end: offset + size });
+    offset += size;
+  }
+  return boxes;
+}
+
+const XMP_UUID = [
+  0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94,
+  0x91, 0xe3, 0xaf, 0xac,
+];
+
+function nullTerminated(
+  bytes: Uint8Array,
+  start: number,
+  end: number,
+): { value: string; next: number } | null {
+  let cursor = start;
+  while (cursor < end && bytes[cursor] !== 0) cursor += 1;
+  if (cursor >= end) return null;
+  let value = "";
+  for (let i = start; i < cursor; i += 1) {
+    value += String.fromCharCode(bytes[i] ?? 0);
+  }
+  return { value, next: cursor + 1 };
+}
+
+// Classify one infe box. Returns a finding, null for a clean item, or
+// "malformed" when the declaration cannot be read.
+function classifyInfe(
+  bytes: Uint8Array,
+  box: IsoBox,
+): AvifMetadataFinding | null {
+  const start = box.contentStart;
+  if (start + 4 > box.end) return "malformed";
+  const version = bytes[start] ?? 0;
+  if (version === 2 || version === 3) {
+    // v2: item_ID u16, protection u16, item_type 4cc, item_name, then
+    // for "mime" items content_type and optional content_encoding.
+    // v3: item_ID u32, otherwise identical.
+    const typeOffset = start + 4 + (version === 2 ? 4 : 6);
+    if (typeOffset + 4 > box.end) return "malformed";
+    const itemType = brandAt(bytes, typeOffset);
+    if (itemType === "Exif") return "exif";
+    if (itemType !== "mime") return null;
+    const name = nullTerminated(bytes, typeOffset + 4, box.end);
+    if (!name) return "malformed";
+    const contentType = nullTerminated(bytes, name.next, box.end);
+    if (!contentType) return "malformed";
+    return contentType.value.toLowerCase().includes("rdf+xml")
+      ? "xmp"
+      : null;
+  }
+  if (version === 0 || version === 1) {
+    // No item_type: item_ID u16, protection u16, item_name,
+    // content_type, optional content_encoding.
+    const name = nullTerminated(bytes, start + 8, box.end);
+    if (!name) return "malformed";
+    const contentType = nullTerminated(bytes, name.next, box.end);
+    if (!contentType) return "malformed";
+    const declared = `${name.value} ${contentType.value}`.toLowerCase();
+    if (declared.includes("rdf+xml")) return "xmp";
+    if (declared.includes("exif")) return "exif";
+    return null;
+  }
+  return "malformed";
+}
+
+function scanMetaBox(
+  bytes: Uint8Array,
+  meta: IsoBox,
+): AvifMetadataFinding | null {
+  // meta is a FullBox: 4 bytes of version/flags before child boxes.
+  if (meta.contentStart + 4 > meta.end) return "malformed";
+  const children = parseIsoBoxes(bytes, meta.contentStart + 4, meta.end);
+  if (!children) return "malformed";
+  let sawIinf = false;
+  for (const child of children) {
+    if (child.type === "Exif") return "exif";
+    if (child.type === "xml ") return "xmp";
+    if (child.type === "uuid") {
+      if (
+        child.contentStart + 16 <= child.end &&
+        XMP_UUID.every(
+          (value, index) => bytes[child.contentStart + index] === value,
+        )
+      ) {
+        return "xmp";
+      }
+      continue;
+    }
+    if (child.type !== "iinf") continue;
+    sawIinf = true;
+    // iinf is a FullBox, then entry_count (u16 in v0, u32 otherwise),
+    // then one infe box per declared item.
+    if (child.contentStart + 4 > child.end) return "malformed";
+    const version = bytes[child.contentStart] ?? 0;
+    const countSize = version === 0 ? 2 : 4;
+    if (child.contentStart + 4 + countSize > child.end) return "malformed";
+    const entries = parseIsoBoxes(
+      bytes,
+      child.contentStart + 4 + countSize,
+      child.end,
+    );
+    if (!entries) return "malformed";
+    for (const entry of entries) {
+      if (entry.type !== "infe") continue;
+      const finding = classifyInfe(bytes, entry);
+      if (finding) return finding;
+    }
+  }
+  // A meta box without item declarations cannot prove the file clean.
+  return sawIinf ? null : "malformed";
+}
+
+export function avifSensitiveMetadata(
+  bytes: Uint8Array,
+): AvifMetadataFinding | null {
+  const topLevel = parseIsoBoxes(bytes, 0, bytes.length);
+  if (!topLevel || topLevel.length === 0 || topLevel[0]?.type !== "ftyp") {
+    return "malformed";
+  }
+  let sawMeta = false;
+  for (const box of topLevel) {
+    if (box.type === "Exif") return "exif";
+    if (box.type === "xml ") return "xmp";
+    if (
+      box.type === "uuid" &&
+      box.contentStart + 16 <= box.end &&
+      XMP_UUID.every(
+        (value, index) => bytes[box.contentStart + index] === value,
+      )
+    ) {
+      return "xmp";
+    }
+    if (box.type === "meta") {
+      sawMeta = true;
+      const finding = scanMetaBox(bytes, box);
+      if (finding) return finding;
+    }
+    if (box.type === "moov") {
+      // Image sequences (avis) keep metadata in moov > udta > meta.
+      const moovChildren = parseIsoBoxes(bytes, box.contentStart, box.end);
+      if (!moovChildren) return "malformed";
+      for (const child of moovChildren) {
+        const containers =
+          child.type === "udta"
+            ? parseIsoBoxes(bytes, child.contentStart, child.end)
+            : child.type === "meta"
+              ? [child]
+              : [];
+        if (!containers) return "malformed";
+        for (const inner of containers) {
+          if (inner.type !== "meta") continue;
+          sawMeta = true;
+          const finding = scanMetaBox(bytes, inner);
+          if (finding) return finding;
+        }
+      }
+    }
+  }
+  // Still-image AVIF without a meta box is not a valid AVIF; sequences
+  // without any metadata declaration have nothing to reject.
+  if (!sawMeta) {
+    const majorBrand = brandAt(bytes, 8);
+    return majorBrand === "avis" ? null : "malformed";
+  }
+  return null;
+}
+
+/**
  * Lossless container-level metadata stripping (no re-encode, no quality
  * loss, format preserved): JPEG APP1 (EXIF/XMP), APP13 (Photoshop IRB)
  * and COM segments; PNG eXIf/tEXt/iTXt/zTXt/tIME chunks; WebP EXIF and
- * XMP chunks (RIFF size and VP8X flags fixed). AVIF metadata boxes are
- * left untouched: rewriting ISO-BMFF boxes safely needs a real parser,
- * so AVIF uploads should be exported without metadata by the owner.
- * Malformed containers are returned unchanged; signature and dimension
- * validation already ran before this is called.
+ * XMP chunks (RIFF size and VP8X flags fixed). AVIF is returned
+ * byte-identical: rewriting ISO-BMFF boxes safely needs a real parser,
+ * so AVIF uploads carrying EXIF/XMP are rejected by
+ * avifSensitiveMetadata before this runs. Malformed containers are
+ * returned unchanged; signature and dimension validation already ran
+ * before this is called.
  */
 export function stripImageMetadata(
   bytes: Uint8Array,

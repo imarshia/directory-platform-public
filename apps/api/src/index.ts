@@ -42,6 +42,7 @@ import {
 } from "./db";
 import type { AppBindings, Env } from "./env";
 import {
+  avifSensitiveMetadata,
   detectImageType,
   stripImageMetadata,
   dimensionsWithinLimits,
@@ -250,6 +251,7 @@ interface SessionUser {
   name: string;
   image: string | null;
   role: "admin" | "user";
+  twoFactorEnabled: boolean;
 }
 
 // Role is read from the database, never trusted from the client. The
@@ -265,17 +267,25 @@ async function sessionUser(c: {
   });
   if (!session?.user) return null;
   const row = await c.env.DB.prepare(
-    'SELECT "name", "email", "image", "role" FROM "user" WHERE "id" = ?',
+    'SELECT "name", "email", "image", "role", "twoFactorEnabled" FROM "user" WHERE "id" = ?',
   )
     .bind(session.user.id)
-    .first<{ name: string; email: string; image: string | null; role: string }>()
-    .catch(() => null);
+    .first<{ name: string; email: string; image: string | null; role: string; twoFactorEnabled: number | null }>()
+    .catch(async () =>
+      c.env.DB.prepare(
+        'SELECT "name", "email", "image", "role" FROM "user" WHERE "id" = ?',
+      )
+        .bind(session.user.id)
+        .first<{ name: string; email: string; image: string | null; role: string; twoFactorEnabled: number | null }>()
+        .catch(() => null),
+    );
   return {
     id: session.user.id,
     email: row?.email ?? session.user.email,
     name: row?.name ?? session.user.name,
     image: row?.image ?? session.user.image ?? null,
     role: row?.role === "admin" ? "admin" : "user",
+    twoFactorEnabled: row?.twoFactorEnabled === 1,
   };
 }
 
@@ -305,11 +315,25 @@ async function articleCommentCaptchaAllowed(
 // Code can deploy before migration 0012 is applied (push deploys never
 // migrate), so read paths that must keep working tolerate the missing
 // table instead of failing the whole page or publish export.
-function isMissingArticleCommentsTable(error: unknown): boolean {
+// Exact missing-table tolerance for pre-migration databases only. Any
+// other database error must propagate (fail-closed), especially in the
+// publish export, so a broken query can never publish stripped content.
+function isMissingTable(error: unknown, table: string): boolean {
   return (
     error instanceof Error &&
-    /no such table:?\s*article_comments/i.test(error.message)
+    new RegExp(`no such table:?\\s*${table}\\b`, "i").test(error.message)
   );
+}
+
+function emptyResultsIfMissingTable(table: string) {
+  return (error: unknown): { results: Record<string, unknown>[] } => {
+    if (isMissingTable(error, table)) return { results: [] };
+    throw error;
+  };
+}
+
+function isMissingArticleCommentsTable(error: unknown): boolean {
+  return isMissingTable(error, "article_comments");
 }
 
 async function toolQaWriteAllowed(
@@ -321,9 +345,7 @@ async function toolQaWriteAllowed(
 
 // Same pre-migration tolerance for tool_qa (migration 0016).
 function isMissingToolQaTable(error: unknown): boolean {
-  return (
-    error instanceof Error && /no such table:?\s*tool_qa/i.test(error.message)
-  );
+  return isMissingTable(error, "tool_qa");
 }
 
 // Reject malformed resource IDs before any handler or database query.
@@ -1494,8 +1516,9 @@ async function attachArticleCategories(db: Env["DB"], articles: ReturnType<typeo
       const categoryIds = by.get(a.id) ?? a.categoryIds ?? [];
       return { ...a, categoryIds, categoryId: categoryIds[0] ?? a.categoryId ?? null };
     });
-  } catch {
-    return articles;
+  } catch (error) {
+    if (isMissingTable(error, "article_categories")) return articles;
+    throw error;
   }
 }
 
@@ -1524,7 +1547,10 @@ async function attachArticleFaqs(db: Env["DB"], articles: ReturnType<typeof mapA
     const by = new Map<string, typeof articles[number]["faqs"]>();
     for (const r of results) { const k=String(r.article_id); const a=by.get(k)??[]; a.push({id:String(r.id),question:String(r.question),answer:String(r.answer),sortOrder:Number(r.sort_order)}); by.set(k,a); }
     return articles.map(a=>({...a,faqs:by.get(a.id)??[]}));
-  } catch { return articles; }
+  } catch (error) {
+    if (isMissingTable(error, "article_faqs")) return articles;
+    throw error;
+  }
 }
 async function replaceArticleFaqs(db: Env["DB"], articleId: string, faqs: {question:string;answer:string}[]) {
   const now=nowIso(); const stmts=[db.prepare("DELETE FROM article_faqs WHERE article_id=?").bind(articleId),
@@ -1659,10 +1685,29 @@ app.post(
     const storage = resolved.storage;
     const id = newId("med");
     const storageKey = `media/${id}.${detected.extension}`;
-    const cleanBytes = stripImageMetadata(
-      new Uint8Array(await file.arrayBuffer()),
-      detected.mimeType,
-    );
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    // AVIF structure is never rewritten, so EXIF/XMP-bearing AVIF is
+    // rejected instead of stripped; unparseable AVIF fails closed.
+    if (detected.mimeType === "image/avif") {
+      const finding = avifSensitiveMetadata(fileBytes);
+      if (finding === "exif" || finding === "xmp") {
+        return jsonError(
+          c,
+          415,
+          "unsupported_media",
+          "AVIF images with EXIF/XMP metadata are not accepted. Re-export the image without metadata or upload it as WebP.",
+        );
+      }
+      if (finding === "malformed") {
+        return jsonError(
+          c,
+          415,
+          "unsupported_media",
+          "AVIF file structure could not be verified. Re-export the image or upload it as WebP.",
+        );
+      }
+    }
+    const cleanBytes = stripImageMetadata(fileBytes, detected.mimeType);
     try {
       await storage.put(
         storageKey,
@@ -2572,29 +2617,38 @@ app.get("/internal/export/public", async (c) => {
       "SELECT p.* FROM tool_profiles p JOIN listings l ON l.id=p.listing_id WHERE l.status='published' AND l.type='tool'",
     )
       .all<Record<string, unknown>>()
-      .catch(() => ({ results: [] })),
+      .catch(emptyResultsIfMissingTable("tool_profiles")),
     c.env.DB.prepare(
       "SELECT s.* FROM tool_sources s JOIN listings l ON l.id=s.listing_id WHERE s.status='published' AND l.status='published' AND l.type='tool'",
     )
       .all<Record<string, unknown>>()
-      .catch(() => ({ results: [] })),
+      .catch(emptyResultsIfMissingTable("tool_sources")),
     c.env.DB.prepare(
       "SELECT a.* FROM tool_alternatives a JOIN listings t ON t.id=a.tool_id JOIN listings x ON x.id=a.alternative_tool_id WHERE a.status='published' AND t.status='published' AND x.status='published' AND t.type='tool' AND x.type='tool' ORDER BY a.sort_order",
     )
       .all<Record<string, unknown>>()
-      .catch(() => ({ results: [] })),
+      .catch(emptyResultsIfMissingTable("tool_alternatives")),
     c.env.DB.prepare(
       "SELECT at.* FROM article_tools at JOIN articles ar ON ar.id=at.article_id JOIN listings l ON l.id=at.tool_id WHERE ar.status='published' AND l.status='published' AND l.type='tool' ORDER BY at.sort_order",
     )
       .all<Record<string, unknown>>()
-      .catch(() => ({ results: [] })),
-    loadComparisons(c.env, true).catch(() => []),
+      .catch(emptyResultsIfMissingTable("article_tools")),
+    loadComparisons(c.env, true).catch((error: unknown) => {
+      // Tolerate only a pre-migration comparisons schema.
+      if (
+        ["tool_comparisons", "tool_comparison_tools", "tool_comparison_criteria", "tool_comparison_values"].some(
+          (table) => isMissingTable(error, table),
+        )
+      )
+        return [];
+      throw error;
+    }),
   ]);
   const searchSynonyms = await c.env.DB.prepare(
     "SELECT * FROM search_synonyms ORDER BY term ASC",
   )
     .all<Record<string, unknown>>()
-    .catch(() => ({ results: [] as Record<string, unknown>[] }));
+    .catch(emptyResultsIfMissingTable("search_synonyms"));
   // Approved article comments for published articles. Articles are
   // exported in full on every page (only listings paginate), so the
   // comments and aggregates are included in full on every page too;

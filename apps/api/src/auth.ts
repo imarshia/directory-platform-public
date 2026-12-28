@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { twoFactor } from "better-auth/plugins";
 import { D1Dialect } from "kysely-d1";
 import type { Env } from "./env";
 
@@ -104,6 +105,14 @@ export function createAuth(env: Env) {
           },
         }
       : {}),
+    plugins: [
+      // TOTP MFA for the admin. Enrollment is opt-in in this stage:
+      // no forced-enrollment gate on /api/admin/* yet. Once a user
+      // enrolls and verifies, Better Auth requires the second factor
+      // (or a single-use recovery code) at sign-in. Public Google
+      // users never enroll and are untouched.
+      twoFactor({ issuer: "Directory Admin" }),
+    ],
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -123,6 +132,8 @@ export function createAuth(env: Env) {
       max: 30,
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
+        "/two-factor/verify-totp": { window: 60, max: 5 },
+        "/two-factor/verify-backup-code": { window: 60, max: 5 },
       },
     },
     advanced: {
