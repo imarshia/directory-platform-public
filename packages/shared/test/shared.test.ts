@@ -305,6 +305,9 @@ describe("sanitizeArticleHtml", () => {
     expect(out).not.toContain("evil");
     expect(out).toContain('src="/media/med_x.png"');
   });
+  it("normalizes Vazirmatn to the loaded variable font", () => {
+    expect(sanitizeArticleHtml('<p style="font-family:Vazirmatn,Tahoma,sans-serif !important;background:#f9f9f9">متن</p>')).toContain("font-family:'Vazirmatn Variable',Tahoma,sans-serif !important");
+  });
   it("void drop tags do not swallow following content", () => {
     expect(sanitizeArticleHtml("<p>a</p><input><p>b</p>")).toBe("<p>a</p><p>b</p>");
   });

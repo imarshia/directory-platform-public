@@ -478,6 +478,8 @@ export const toolQaSchema = z.object({
   authorImage: z.string().max(2048).nullable().default(null),
   body: z.string().trim().min(1).max(2000),
   status: articleCommentStatusSchema,
+  // Official admin/agent answer (migration 0018), shown with the question.
+  adminReply: z.string().trim().min(1).max(2000).nullable().default(null),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -510,8 +512,13 @@ export const toolQaInputSchema = z
 export type ToolQaInput = z.infer<typeof toolQaInputSchema>;
 
 export const toolQaModerationSchema = z
-  .strictObject({ status: articleCommentStatusSchema })
-  .transform((value) => value);
+  .strictObject({
+    status: articleCommentStatusSchema.optional(),
+    adminReply: z.string().trim().max(2000).nullable().optional(),
+  })
+  .refine((value) => value.status !== undefined || value.adminReply !== undefined, {
+    message: "status or adminReply is required",
+  });
 export type ToolQaModeration = z.infer<typeof toolQaModerationSchema>;
 
 export const pricingModelSchema = z.enum([

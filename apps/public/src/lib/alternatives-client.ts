@@ -4,7 +4,14 @@
  * (GitHub stars only exist for open-source tools and would bury
  * Iranian commercial products), so the honest default order is
  * most recently updated first, with Persian name as tiebreak.
+ *
+ * The toolbar filter matches like the hero//search/ box (search-client):
+ * same Persian normalization, every query token must match, token order
+ * does not matter, and bounded typo tolerance applies. It used to be a
+ * single substring check, so «hubspot دیدار» or a ZWNJ/space swap found
+ * nothing.
  */
+import { normalizeFa, tokenMatchesText } from "./search-client";
 export interface AlternativeCardData {
   name: string;
   search: string;
@@ -13,23 +20,19 @@ export interface AlternativeCardData {
 
 export type AlternativeSortMode = "default" | "name";
 
-export function normalizePersian(s: string): string {
-  return (s || "")
-    .toLowerCase()
-    .replace(/[يى]/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/‌/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+/** Same normalization as search-client; kept as the local name. */
+export const normalizePersian = normalizeFa;
 
 export function filterAlternatives<T extends AlternativeCardData>(
   cards: T[],
   query: string,
 ): T[] {
-  const q = normalizePersian(query);
-  if (!q) return [...cards];
-  return cards.filter((card) => normalizePersian(card.search).includes(q));
+  const tokens = normalizeFa(query).split(" ").filter(Boolean);
+  if (!tokens.length) return [...cards];
+  return cards.filter((card) => {
+    const haystack = normalizeFa(card.search);
+    return tokens.every((token) => tokenMatchesText(token, haystack));
+  });
 }
 
 export function sortAlternatives<T extends AlternativeCardData>(

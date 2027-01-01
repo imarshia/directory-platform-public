@@ -2,10 +2,12 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import HeroSearch from "../components/search/HeroSearch.astro";
 import ArticleCard from "../components/content/ArticleCard.astro";
+import AlternativeCard from "../components/listings/AlternativeCard.astro";
 import FinalCta from "../components/layout/FinalCta.astro";
 import {
-  articlePath,
+  alternativeFor,
   articlesForSection,
+  listingsByType,
   publishedArticles,
 } from "../lib/content";
 
@@ -21,57 +23,54 @@ import {
 const byDateDesc = <T extends { updatedAt: string }>(items: T[]) =>
   [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-type HomeItem = {
-  href: string;
-  title: string;
-  coverMediaId: string | null;
-  date: string;
-};
-
-const articleItem = (a: (typeof publishedArticles)[number]): HomeItem => ({
-  href: articlePath(a),
-  title: a.title,
-  coverMediaId: a.coverMediaId ?? null,
-  date: a.publishedAt ?? a.updatedAt,
-});
-const latest: HomeItem[] = byDateDesc(publishedArticles).slice(0, 8).map(articleItem);
+/**
+ * «ابزارهای جایگزین» mirrors the alternatives page selection exactly:
+ * a tool appears only when the panel records it as an alternative to
+ * another published tool, newest first, rendered as AlternativeCards
+ * in the same home track as the article rows.
+ */
+const alternativeTools = byDateDesc(
+  listingsByType("tool").filter((tool) => alternativeFor(tool.id).length > 0),
+).slice(0, 8);
 
 const allSections = [
   {
     id: "latest",
     title: "تازه‌ترین مقالات",
     href: "/articles/",
-    items: latest,
     articles: byDateDesc(publishedArticles).slice(0, 8),
+    tools: [] as typeof alternativeTools,
     empty: "هنوز محتوایی منتشر نشده است. اولین مقاله‌ها و معرفی‌ها اینجا می‌آیند.",
   },
   {
-    id: "tools",
-    title: "ابزارهای کاربردی",
-    href: "/tools/",
-    items: byDateDesc(articlesForSection("tool")).slice(0, 8).map(articleItem),
-    articles: byDateDesc(articlesForSection("tool")).slice(0, 8),
-    empty: "هنوز مقاله‌ای درباره ابزارها منتشر نشده است.",
+    id: "alternatives",
+    title: "ابزارهای جایگزین",
+    href: "/alternatives/",
+    articles: [] as typeof publishedArticles,
+    tools: alternativeTools,
+    empty: "هنوز جایگزینی منتشر نشده است.",
   },
   {
     id: "businesses",
     title: "کسب‌وکارهای تازه",
     href: "/businesses/",
-    items: byDateDesc(articlesForSection("business")).slice(0, 8).map(articleItem),
     articles: byDateDesc(articlesForSection("business")).slice(0, 8),
+    tools: [] as typeof alternativeTools,
     empty: "هنوز مقاله‌ای درباره کسب‌وکارها منتشر نشده است.",
   },
   {
     id: "places",
     title: "مکان‌ها و راهنمای شهر",
     href: "/places/",
-    items: byDateDesc(articlesForSection("place")).slice(0, 8).map(articleItem),
     articles: byDateDesc(articlesForSection("place")).slice(0, 8),
+    tools: [] as typeof alternativeTools,
     empty: "هنوز مقاله‌ای درباره مکان‌ها منتشر نشده است.",
   },
 ];
 
-const sections = allSections.filter((section) => section.items.length > 0);
+const sections = allSections.filter(
+  (section) => section.articles.length > 0 || section.tools.length > 0,
+);
 
 const startCards = [
   {
@@ -170,10 +169,24 @@ const jsonLd = [
               <button type="button" class="home-arrow" data-scroll-track={`${section.id}-track`} data-scroll-dir="-1" aria-label="بعدی"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg></button>
             </span>
           </div>
-                      <ul class="home-track" id={`${section.id}-track`}>
-              {section.articles.map((article) => (
-                <li class="home-track-item"><ArticleCard article={article} /></li>
-              ))}
+                      <ul
+              class:list={[
+                "home-track",
+                section.tools.length > 0 && "home-track-alternatives",
+              ]}
+              id={`${section.id}-track`}
+            >
+              {section.tools.length > 0
+                ? section.tools.map((tool) => (
+                    <li class="home-track-item">
+                      <AlternativeCard tool={tool} />
+                    </li>
+                  ))
+                : section.articles.map((article) => (
+                    <li class="home-track-item">
+                      <ArticleCard article={article} />
+                    </li>
+                  ))}
             </ul>
             <a href={section.href} class="home-view-all-mobile">
               مشاهده همه

@@ -42,6 +42,7 @@ import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
   <script>
     import {
       loadSearchIndex,
+      normalizeFa,
       searchItems,
       type SearchItem,
     } from "../lib/search-client";
@@ -81,7 +82,13 @@ import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
           item.rating && item.reviewCount
             ? `★ ${item.rating.toLocaleString("fa-IR")} (${item.reviewCount.toLocaleString("fa-IR")} نظر)`
             : "";
-        meta.textContent = [typeLabel[item.type] ?? item.type, item.category, item.city, rating]
+        meta.textContent = [
+          typeLabel[item.type] ?? item.type,
+          item.category,
+          item.city,
+          item.alternativeOf ? `جایگزین ${item.alternativeOf}` : "",
+          rating,
+        ]
           .filter(Boolean)
           .join(" · ");
         const heading = document.createElement("h2");
@@ -98,32 +105,59 @@ import Breadcrumbs from "../components/layout/Breadcrumbs.astro";
       }
     }
 
+    let searchSeq = 0;
     async function runSearch(query: string) {
       const q = query.trim();
+      const seq = ++searchSeq;
       if (!q) {
         render([], "");
         return;
       }
+      // searchItems needs 2+ normalized characters; say so instead of
+      // the misleading «no result, try something shorter».
+      if (normalizeFa(q).length < 2) {
+        results.replaceChildren();
+        status.textContent = "حداقل 2 حرف بنویس تا جستجو کنیم.";
+        return;
+      }
       status.textContent = "در حال جستجو...";
-      results.innerHTML = Array.from({ length: 6 }, () =>
-        '<li class="skeleton-card" aria-hidden="true"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></li>',
-      ).join("");
+      // Skeleton only on the first load; live typing keeps the current
+      // results on screen instead of flashing placeholders per keystroke.
+      if (!results.children.length) {
+        results.innerHTML = Array.from({ length: 6 }, () =>
+          '<li class="skeleton-card" aria-hidden="true"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line title"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></li>',
+        ).join("");
+      }
       try {
         const index = await loadSearchIndex();
+        if (seq !== searchSeq) return; // a newer query already won
         render(searchItems(index, q, 50), q);
       } catch {
+        if (seq !== searchSeq) return;
+        results.replaceChildren();
         status.textContent = "جستجو موقتا در دسترس نیست. کمی بعد دوباره امتحان کن.";
       }
     }
 
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
+    function syncUrlAndSearch() {
       const q = input.value.trim();
       const url = new URL(window.location.href);
       if (q) url.searchParams.set("q", q);
       else url.searchParams.delete("q");
       window.history.replaceState(null, "", url);
       void runSearch(q);
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      syncUrlAndSearch();
+    });
+
+    // Live search like the hero box, debounced; submit still works.
+    let timer: number | undefined;
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(syncUrlAndSearch, 200);
     });
 
     const initial = new URLSearchParams(window.location.search).get("q") ?? "";

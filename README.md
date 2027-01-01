@@ -152,6 +152,47 @@ each tool gets a rich detail page because that is what searchers of
   users page with CSV export.
 - Explicit publishing: nothing goes live from a save or a push alone.
 
+
+## Agent API, MCP and OpenAPI (new)
+
+The whole panel is operable by AI agents, not only by clicking:
+
+- **REST Agent API** under `/api/agent/*`: articles (idempotent import by
+  slug, FAQ replacement, explicit publish/unpublish), categories, tools,
+  alternatives, media, comments, Q&A replies and moderation, reviews,
+  users and newsletter (read-only), settings, page SEO, redirects,
+  synonyms, stats, export, backup summary and site publish.
+- **Remote MCP**: `POST /mcp` (Streamable HTTP) exposing the same surface
+  as 36 `directory_*` tools for hosted MCP connectors.
+- **Local MCP**: stdio server in `apps/mcp-server` for Claude Code, Cursor
+  and similar clients.
+- **OpenAPI 3.1** at `GET /api/agent/openapi.json` (static copy in
+  `docs/openapi.json`) for ChatGPT Actions and Claude connectors.
+- Safety guards: bearer token (`AGENT_API_TOKEN`, min 32 chars), fail
+  closed with 503 when the secret is missing, drafts by default, explicit
+  `publish:true` / `unpublish:true`, confirmed deletions only, and the
+  same validation and sanitization as the admin panel.
+- `AGENTS.md` is a full agent handoff: what the project is, where to
+  start, architecture, rules, deploy and publishing boundaries.
+  `AGENT_DOCS.md` documents the agent surfaces end to end.
+  (In this showcase copy, production admin URLs are placeholders.)
+
+## Homepage, search, favicon and font (new)
+
+- Homepage bottom section is now «ابزارهای جایگزین» with alternative-tool
+  cards; on mobile the cards are narrower with horizontal scrolling like
+  the article cards, while the alternatives page itself stays full width
+  on mobile.
+- Site search now indexes tools as well as articles and categories, and
+  tools are findable by the famous tool they replace; every search box
+  (hero, header, search page, alternatives) shares the same index.
+- Favicon set completed (`icon-192.png`, `icon-512.png`,
+  `apple-touch-icon.png`, `site.webmanifest`) so search results and
+  browsers show the real icon instead of a 404.
+- Article font fix: the site loads `Vazirmatn Variable`; pasted HTML that
+  names `Vazirmatn` is normalized by the sanitizer and the article
+  template forces the site font, so articles never fall back to Tahoma.
+
 ## Architecture
 
 ```
@@ -197,7 +238,7 @@ Design decisions worth noting:
 ## Data model and migrations
 
 Cloudflare D1 (SQLite) with versioned SQL migrations in
-`apps/api/migrations`, currently `0001` to `0016`:
+`apps/api/migrations`, currently `0001` to `0018`:
 
 | Migration | What it adds |
 | --- | --- |
@@ -217,6 +258,8 @@ Cloudflare D1 (SQLite) with versioned SQL migrations in
 | 0014 newsletter | Newsletter subscribers with consent |
 | 0015 page seo overrides | Per-page meta overrides |
 | 0016 tool qa | Tool Q&A with replies |
+| 0017 two factor | Admin TOTP MFA |
+| 0018 tool qa admin reply | Admin replies in tool Q&A |
 
 Key tables: `articles`, `categories`, `article_categories`,
 `article_faqs`, `article_comments`, `tool_profiles`, `tool_sources`,
@@ -258,14 +301,7 @@ time, so they are indexable without any runtime database read.
   repository. Environment examples list names only.
 - Public write endpoints sit under a dedicated public API prefix with
   CSRF rules, captcha, honeypot and fail-closed rate limiting.
-- Image uploads strip EXIF/metadata for JPEG, PNG and WebP; AVIF files
-  carrying EXIF/XMP metadata are rejected instead of rewritten.
-- Admin login supports TOTP two-factor authentication with one-time
-  recovery codes (regenerating codes invalidates the old set).
-- Content export fails closed: unexpected database errors abort the
-  export instead of silently publishing an incomplete snapshot.
-- Weekly backups are restore-tested: checksum verification, import into
-  a scratch database, integrity check and row-count sanity checks.
+- Image uploads strip EXIF/metadata for JPEG, PNG and WebP.
 - The production repository is private because its weekly database backup
   artifacts contain personal data; this showcase copy exists so the code
   can be shared safely.
@@ -283,6 +319,7 @@ apps/
   public/    Astro static site + legacy-redirect worker
   admin/     React + HeroUI v3 admin panel SPA
   api/       Hono API worker, D1 migrations
+  mcp-server/ local stdio MCP server for agents
 packages/
   shared/         shared types and validation
   design-tokens/  design tokens
@@ -317,6 +354,7 @@ own values. The admin URL in configs is an example
 | `CONTENT_EXPORT_TOKEN` | Token protecting the content export endpoint |
 | `BETTER_AUTH_SECRET` | Auth session secret |
 | `SETUP_TOKEN` | One-time admin setup token |
+| `AGENT_API_TOKEN` | Bearer token for the Agent API / MCP (min 32 chars) |
 
 Worker secrets (auth secret, export token, Google OAuth client, Drive
 credentials) are set with `wrangler secret put` and are never committed.
@@ -410,20 +448,7 @@ Live site: [arshiasdrl.ir](https://arshiasdrl.ir)
 See the live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
 [arshiasdrl.ir/alternatives](https://arshiasdrl.ir/alternatives/).
 
-
-## به‌روزرسانی‌های امنیتی اخیر
-
-- ورود مدیر با احراز هویت دومرحله‌ای TOTP و کدهای بازیابی یک‌بارمصرف
-- رد شدن فایل AVIF دارای متادیتای EXIF یا XMP، بدون دستکاری ساختار فایل
-- خروجی محتوا در خطای غیرمنتظره دیتابیس متوقف می‌شود و نسخه ناقص منتشر نمی‌شود
-- تست بازیابی بک‌آپ هفتگی روی دیتابیس آزمایشی با بررسی چک‌سام و سلامت داده
-
 ## License
 
-Released under the [MIT License](LICENSE). You are free to use, study,
-modify and share this code with attribution. Provided as-is, without
-warranty of any kind.
-
-**English:** This public showcase copy is released under the [MIT License](LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and/or sell copies of this showcase copy, provided that the copyright notice and the permission notice in the [LICENSE](LICENSE) file are included in all copies or substantial portions of it. It is provided "as is", without warranty of any kind.
-
-**فارسی:** این نسخهٔ عمومی و نمایشی تحت [مجوز MIT](LICENSE) منتشر شده است. می‌توانید از این نسخهٔ نمایشی استفاده کنید، آن را کپی، تغییر، ادغام، منتشر و توزیع کنید، برای آن مجوز فرعی بدهید و/یا نسخه‌هایی از آن را بفروشید؛ مشروط بر اینکه اطلاعیهٔ حق نشر و متن مجوز موجود در فایل [LICENSE](LICENSE) در همهٔ نسخه‌ها یا بخش‌های اساسی آن حفظ شود. این نسخه «همان‌گونه که هست» و بدون هیچ‌گونه ضمانتی ارائه می‌شود.
+Showcase / portfolio code. All rights reserved unless a license file is
+added by the owner.

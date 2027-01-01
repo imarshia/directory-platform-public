@@ -90,11 +90,23 @@ pushStat("نسخه آزمایشی", attrText("trial"));
 pushStat("آخرین آپدیت", attrText("lastUpdate"));
 
 const hoverText = (tool.description ?? tool.summary).trim();
+// Toolbar filter haystack: name/summary plus the Latin slug, category
+// label, ایرانی/متن‌باز badges and the replaced tools' names+slugs, so
+// «hubspot», «متن‌باز» and «crm» find the card, not only its Persian name.
 const searchText = [
   tool.name,
+  tool.slug.replace(/-/g, " "),
   tool.summary,
-  ...replaces.map((r) => r.name),
+  attrText("category"),
+  attrText("chip"),
+  isIranian ? "ایرانی" : undefined,
+  isOpenSource ? "متن‌باز" : undefined,
+  ...replaces.flatMap((r) => [
+    `جایگزین ${r.name}`,
+    r.slug.replace(/-/g, " "),
+  ]),
 ]
+  .filter(Boolean)
   .join(" ")
   .toLowerCase();
 ---

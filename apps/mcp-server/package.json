@@ -1,0 +1,1 @@
+{"bin":{"directory-mcp":"src/index.mjs"},"name":"@directory/mcp-server","private":true,"scripts":{"start":"node src/index.mjs"},"type":"module","version":"1.0.0"}

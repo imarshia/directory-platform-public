@@ -59,6 +59,7 @@ import { loadComparisons, registerToolRoutes } from "./tools";
 import { loadPageSeoOverrides, registerPageSeoRoutes } from "./page-seo";
 import { createMathCaptcha, verifyMathCaptcha } from "./captcha";
 import { SETUP_ACCOUNT_SQL, SETUP_USER_SQL } from "./setup";
+import { registerAgentRoutes, registerMcpRoutes } from "./agent";
 import {
   clientIp,
   cleanupExpiredRateLimits,
@@ -88,7 +89,7 @@ app.use("*", async (c, next) => {
     c.header("Strict-Transport-Security", "max-age=31536000");
   }
   const path = new URL(c.req.url).pathname;
-  if (path.startsWith("/api/") || path.startsWith("/internal/")) {
+  if (path.startsWith("/api/") || path.startsWith("/internal/") || path === "/mcp") {
     c.header("Cache-Control", "no-store");
     c.header(
       "Content-Security-Policy",
@@ -110,6 +111,16 @@ app.use("/api/*", async (c, next) => {
   const path = new URL(c.req.url).pathname;
   if (path.startsWith("/api/auth/")) {
     // Better Auth enforces its own origin checks for auth routes.
+    await next();
+    return;
+  }
+  if (path.startsWith("/api/agent/")) {
+    // Bearer-token auth, no cookies: CSRF origin check does not apply.
+    // JSON content type is still enforced below (media upload exempt).
+    const isAgentMediaUpload = path === "/api/agent/media" && method === "POST";
+    if (!isAgentMediaUpload && !isJsonContentType(c.req.raw)) {
+      return jsonError(c, 415, "unsupported_media_type", "Content-Type must be application/json.");
+    }
     await next();
     return;
   }
@@ -251,7 +262,9 @@ interface SessionUser {
   name: string;
   image: string | null;
   role: "admin" | "user";
-  twoFactorEnabled: boolean;
+  // null when migration 0017 has not run yet: enforcement must not
+  // lock the admin out of a pre-migration database.
+  twoFactorEnabled: boolean | null;
 }
 
 // Role is read from the database, never trusted from the client. The
@@ -266,26 +279,28 @@ async function sessionUser(c: {
     headers: c.req.raw.headers,
   });
   if (!session?.user) return null;
+  let twoFactorColumnMissing = false;
   const row = await c.env.DB.prepare(
     'SELECT "name", "email", "image", "role", "twoFactorEnabled" FROM "user" WHERE "id" = ?',
   )
     .bind(session.user.id)
     .first<{ name: string; email: string; image: string | null; role: string; twoFactorEnabled: number | null }>()
-    .catch(async () =>
-      c.env.DB.prepare(
+    .catch(async () => {
+      twoFactorColumnMissing = true;
+      return c.env.DB.prepare(
         'SELECT "name", "email", "image", "role" FROM "user" WHERE "id" = ?',
       )
         .bind(session.user.id)
         .first<{ name: string; email: string; image: string | null; role: string; twoFactorEnabled: number | null }>()
-        .catch(() => null),
-    );
+        .catch(() => null);
+    });
   return {
     id: session.user.id,
     email: row?.email ?? session.user.email,
     name: row?.name ?? session.user.name,
     image: row?.image ?? session.user.image ?? null,
     role: row?.role === "admin" ? "admin" : "user",
-    twoFactorEnabled: row?.twoFactorEnabled === 1,
+    twoFactorEnabled: twoFactorColumnMissing ? null : row?.twoFactorEnabled === 1,
   };
 }
 
@@ -1059,6 +1074,20 @@ app.post(
 
 // Every admin operation is authorized server-side from the session cookie.
 app.use("/api/admin/*", async (c, next) => {
+  // Internal dispatch from the agent API layer (same Worker, bearer token
+  // already verified there). The header must equal AGENT_API_TOKEN, so a
+  // direct external call gains nothing beyond holding the agent token.
+  const agentToken = c.env.AGENT_API_TOKEN;
+  if (
+    agentToken &&
+    agentToken.length >= 32 &&
+    c.req.header("x-agent-dispatch") &&
+    (await timingSafeEqual(c.req.header("x-agent-dispatch") as string, agentToken))
+  ) {
+    c.set("adminUser", { id: "agent", email: "agent@internal", name: "Agent API", role: "admin" });
+    await next();
+    return;
+  }
   if (authConfigError(c.env)) {
     return jsonError(
       c,
@@ -1074,6 +1103,22 @@ app.use("/api/admin/*", async (c, next) => {
   // Public review accounts must never reach admin operations.
   if (user.role !== "admin") {
     return jsonError(c, 403, "forbidden", "Admin access required.");
+  }
+  // MFA enforcement: an admin who has not enrolled in TOTP can only read
+  // their session (/api/admin/me, so the panel can show the enrollment
+  // screen). Enrollment itself lives under /api/auth/two-factor/* and is
+  // not gated here. twoFactorEnabled === null means migration 0017 has
+  // not run yet; never lock the admin out of a pre-migration database.
+  if (
+    user.twoFactorEnabled === false &&
+    new URL(c.req.url).pathname !== "/api/admin/me"
+  ) {
+    return jsonError(
+      c,
+      403,
+      "mfa_enrollment_required",
+      "Two-factor authentication enrollment is required for admin access.",
+    );
   }
   c.set("adminUser", user);
   await next();
@@ -2395,11 +2440,38 @@ app.put(
     if (!parsed.success) {
       return jsonError(c, 400, "invalid_input", "Invalid moderation payload.");
     }
-    const result = await c.env.DB.prepare(
-      "UPDATE tool_qa SET status = ?, updated_at = ? WHERE id = ?",
-    )
-      .bind(parsed.data.status, nowIso(), c.req.param("id"))
-      .run();
+    const assignments: string[] = [];
+    const values: unknown[] = [];
+    if (parsed.data.status !== undefined) {
+      assignments.push("status = ?");
+      values.push(parsed.data.status);
+    }
+    if (parsed.data.adminReply !== undefined) {
+      assignments.push("admin_reply = ?", "admin_replied_at = ?");
+      const reply = parsed.data.adminReply?.trim() || null;
+      values.push(reply, reply ? nowIso() : null);
+    }
+    assignments.push("updated_at = ?");
+    values.push(nowIso(), c.req.param("id"));
+    let result;
+    try {
+      result = await c.env.DB.prepare(
+        `UPDATE tool_qa SET ${assignments.join(", ")} WHERE id = ?`,
+      )
+        .bind(...values)
+        .run();
+    } catch (error) {
+      // Pre-migration-0018 database: status-only moderation still works.
+      if (!String(error).includes("admin_reply")) throw error;
+      if (parsed.data.status === undefined) {
+        return jsonError(c, 503, "migration_required", "Q&A replies need migration 0018.");
+      }
+      result = await c.env.DB.prepare(
+        "UPDATE tool_qa SET status = ?, updated_at = ? WHERE id = ?",
+      )
+        .bind(parsed.data.status, nowIso(), c.req.param("id"))
+        .run();
+    }
     if (!result.meta.changes) {
       return jsonError(c, 404, "not_found", "Message not found.");
     }
@@ -2806,6 +2878,9 @@ app.post(
     return c.json({ ok: true, runId: parsed.data.runId, updated: 1 });
   },
 );
+
+registerAgentRoutes(app);
+registerMcpRoutes(app);
 
 app.notFound((c) => {
   // Unknown API/internal paths return JSON, never the admin SPA HTML.

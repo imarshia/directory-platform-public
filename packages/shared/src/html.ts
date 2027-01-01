@@ -68,7 +68,7 @@ function safeStyle(raw: string): string {
     if (/url\s*\(|expression|javascript:|-moz-binding|behavior|@import|[<>\\]/i.test(value)) continue;
     if (prop === "position" && !/^(static|relative|absolute)(\s*!important)?$/i.test(value)) continue;
     if (prop === "z-index" && Math.abs(parseInt(value, 10) || 0) > 100) continue;
-    out.push(`${prop}:${value}`);
+    out.push(`${prop}:${prop==="font-family"?value.replace(/\bVazirmatn\b(?! Variable)/g,"'Vazirmatn Variable'"):value}`);
   }
   return out.join(";");
 }

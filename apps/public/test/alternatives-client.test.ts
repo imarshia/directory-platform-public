@@ -7,16 +7,25 @@ import {
 } from "../src/lib/alternatives-client";
 
 const cards = [
-  { name: "دیدار", search: "دیدار hubspot crm", updated: "2026-12-20" },
+  {
+    name: "دیدار",
+    search: "دیدار didar crm ایرانی جایگزین hubspot",
+    updated: "2026-12-20",
+  },
   { name: "حسابفا", search: "حسابفا quickbooks", updated: "2026-12-25" },
-  { name: "آپ‌فلووی", search: "appflowy notion", updated: "2026-12-25" },
+  {
+    name: "آپ‌فلووی",
+    search: "آپ‌فلووی appflowy متن‌باز جایگزین notion",
+    updated: "2026-12-25",
+  },
 ];
 
 describe("alternatives search/sort/pagination", () => {
-  it("normalizes Arabic yeh/kaf and ZWNJ", () => {
+  it("normalizes Arabic yeh/kaf, آ, ZWNJ and digits like search-client", () => {
     expect(normalizePersian("ديدار")).toBe("دیدار");
     expect(normalizePersian("كاوه")).toBe("کاوه");
-    expect(normalizePersian("آپ‌فلووی")).toBe("آپ فلووی");
+    expect(normalizePersian("آپ‌فلووی")).toBe("اپ فلووی");
+    expect(normalizePersian("ابزار ۲")).toBe("ابزار 2");
   });
 
   it("finds cards by replaced tool name and Arabic-script query", () => {
@@ -27,6 +36,37 @@ describe("alternatives search/sort/pagination", () => {
       "دیدار",
     ]);
     expect(filterAlternatives(cards, "")).toHaveLength(3);
+  });
+
+  it("matches every token in any order, not one substring", () => {
+    // Old substring filter found none of these.
+    expect(
+      filterAlternatives(cards, "hubspot دیدار").map((c) => c.name),
+    ).toEqual(["دیدار"]);
+    expect(
+      filterAlternatives(cards, "جایگزین notion").map((c) => c.name),
+    ).toEqual(["آپ‌فلووی"]);
+    expect(
+      filterAlternatives(cards, "اپ فلووی").map((c) => c.name),
+    ).toEqual(["آپ‌فلووی"]);
+    expect(
+      filterAlternatives(cards, "متن باز").map((c) => c.name),
+    ).toEqual(["آپ‌فلووی"]);
+    expect(filterAlternatives(cards, "ایرانی crm").map((c) => c.name)).toEqual(
+      ["دیدار"],
+    );
+    // Every token must match: one unknown token excludes the card.
+    expect(filterAlternatives(cards, "hubspot ناموجود")).toEqual([]);
+    expect(filterAlternatives(cards, "دیدار notion")).toEqual([]);
+  });
+
+  it("tolerates a one-letter typo like search-client", () => {
+    expect(filterAlternatives(cards, "hubsppt").map((c) => c.name)).toEqual([
+      "دیدار",
+    ]);
+    expect(filterAlternatives(cards, "حسابفب").map((c) => c.name)).toEqual([
+      "حسابفا",
+    ]);
   });
 
   it("default sort is newest first with deterministic name tiebreak", () => {

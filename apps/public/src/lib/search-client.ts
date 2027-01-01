@@ -3,7 +3,8 @@
  * Used by the hero search dropdown and the /search/ page so both rank
  * identically. No API or D1 calls: everything ships in the static index.
  *
- * - Persian normalization (ي ك ة, ZWNJ, diacritics, tatweel)
+ * - Persian normalization (ي ك ة آ, ZWNJ, diacritics, tatweel,
+ *   Persian/Arabic digits, punctuation as token separators)
  * - Synonym groups managed in the admin panel: searching any word in a
  *   group also matches the others (قهوه‌خانه finds کافه)
  * - Typo tolerance (bounded edit distance)
@@ -19,6 +20,10 @@ export interface SearchItem {
   type: string;
   category: string;
   city: string;
+  /** Hidden searchable terms: slug, alternative/replaced tool names. */
+  keywords?: string;
+  /** Famous tool(s) this listing replaces, shown in result meta. */
+  alternativeOf?: string;
   rating?: number | null;
   reviewCount?: number;
   popularity?: number;
@@ -36,12 +41,18 @@ export interface SearchIndex {
 
 export const normalizeFa = (text: string): string =>
   (text || "")
-    .replace(/[يى]/g, "ی")
+    .replace(/[يىئ]/g, "ی")
     .replace(/ك/g, "ک")
     .replace(/ة/g, "ه")
+    .replace(/[آأإٱ]/g, "ا")
+    .replace(/ؤ/g, "و")
     .replace(/[ً-ٰٟ]/g, "")
     .replace(/ـ/g, "")
-    .replace(/‌/g, " ")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    // ZWNJ/ZWJ and punctuation separate tokens, so «نرم‌افزار»,
+    // «نرم افزار», "app-flowy" and "app flowy" all tokenize alike.
+    .replace(/[‌‍،؛؟«»"''`´()[\]{}<>/\\|@#$%^&*_+=~:;,.!?-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
@@ -71,6 +82,17 @@ const fuzzyToken = (token: string, word: string): boolean => {
   const max = token.length >= 8 ? 2 : token.length >= 4 ? 1 : 0;
   return max > 0 && editDistance(token, word, max) <= max;
 };
+
+/**
+ * One normalized query token against one normalized haystack: substring
+ * or the same bounded typo tolerance searchItems uses. Shared with the
+ * alternatives toolbar filter so both boxes match identically.
+ */
+export function tokenMatchesText(token: string, normalizedText: string): boolean {
+  if (!token) return true;
+  if (normalizedText.includes(token)) return true;
+  return normalizedText.split(" ").some((word) => fuzzyToken(token, word));
+}
 
 /**
  * Map of normalized word -> set of equivalent normalized words (its whole
@@ -117,7 +139,9 @@ function tokenScore(
   synonyms: Map<string, Set<string>>,
 ): number {
   const title = normalizeFa(item.title);
-  const meta = normalizeFa([item.category, item.city].join(" "));
+  const meta = normalizeFa(
+    [item.category, item.city, item.keywords ?? ""].join(" "),
+  );
   const summary = normalizeFa(item.summary);
   const words = `${title} ${meta}`.split(" ");
   let best = -1;
@@ -219,6 +243,7 @@ export function trendingItems(index: SearchIndex, limit = 4): SearchItem[] {
       (i) =>
         i.type !== "category" &&
         i.type !== "city" &&
+        i.type !== "article" &&
         (i.reviewCount ?? 0) > 0 &&
         (i.popularity ?? 0) > 0,
     )
@@ -235,7 +260,15 @@ export function loadSearchIndex(): Promise<SearchIndex> {
     })
     .then((d) => {
       const data = d as Partial<SearchIndex>;
-      return { items: data.items ?? [], synonyms: data.synonyms ?? [] };
+      return {
+        items: Array.isArray(data.items) ? data.items : [],
+        synonyms: Array.isArray(data.synonyms) ? data.synonyms : [],
+      };
+    })
+    .catch((error: unknown) => {
+      // Do not cache a failure forever: the next focus/keystroke retries.
+      indexPromise = null;
+      throw error;
     });
   return indexPromise;
 }

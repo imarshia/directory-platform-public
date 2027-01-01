@@ -1,0 +1,913 @@
+{
+  "tools": [
+    {
+      "description": "Counts for articles, tools/listings, categories, media, pending moderation queues, newsletter subscribers and last publish run.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_stats",
+      "path": "/api/agent/stats"
+    },
+    {
+      "description": "List articles including FAQ arrays and status.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_articles",
+      "path": "/api/agent/articles"
+    },
+    {
+      "description": "Get one article by slug, including its FAQ array.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_get_article",
+      "path": "/api/agent/articles/by-slug/{slug}"
+    },
+    {
+      "description": "Idempotent article upsert by slug with FAQ array and categorySlugs. New articles are draft. Publishing requires publish:true; unpublishing a live article requires unpublish:true. Body may be markdown or html (bodyFormat).",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bodyFormat": {
+            "enum": [
+              "markdown",
+              "html"
+            ],
+            "type": "string"
+          },
+          "categoryIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "categorySlugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "coverMediaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "faqs": {
+            "items": {
+              "properties": {
+                "answer": {
+                  "type": "string"
+                },
+                "question": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "metaDescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metaTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unpublish": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "slug",
+          "excerpt",
+          "body",
+          "author"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_import_article",
+      "path": "/api/agent/articles/import"
+    },
+    {
+      "description": "Replace only the FAQ array of an article (by slug), preserving body and publish status. This is the fast path for FAQ-only fixes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "faqs": {
+            "items": {
+              "properties": {
+                "answer": {
+                  "type": "string"
+                },
+                "question": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "faqs"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_set_article_faqs",
+      "path": "/api/agent/articles/by-slug/{slug}/faqs"
+    },
+    {
+      "description": "Publish an article by slug. Explicit action; also set publish:true.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "publish": {
+            "const": true,
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "publish"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_publish_article",
+      "path": "/api/agent/articles/by-slug/{slug}/publish"
+    },
+    {
+      "description": "Unpublish an article by slug back to draft. Explicit action; also set unpublish:true.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "unpublish": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "unpublish"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_unpublish_article",
+      "path": "/api/agent/articles/by-slug/{slug}/unpublish"
+    },
+    {
+      "description": "List categories.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_categories",
+      "path": "/api/agent/categories"
+    },
+    {
+      "description": "Idempotent category upsert by slug. Draft by default; publish:true to publish.",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "listingType": {
+            "enum": [
+              "business",
+              "place",
+              "tool",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metaDescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metaTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "unpublish": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_import_category",
+      "path": "/api/agent/categories/import"
+    },
+    {
+      "description": "List listings/tools (paginated, limit and cursor query).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_listings",
+      "path": "/api/agent/listings"
+    },
+    {
+      "description": "Idempotent tool/alternative listing upsert by slug (type=tool), optionally with profile object. Draft by default; publish:true to publish.",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "attributes": {
+            "type": "object"
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coverMediaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "object"
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "unpublish": {
+            "type": "boolean"
+          },
+          "websiteUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_import_tool",
+      "path": "/api/agent/tools/import"
+    },
+    {
+      "description": "Idempotent listing upsert by slug and type (business, place or tool). Draft by default; publish:true to publish.",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "business",
+              "place",
+              "tool"
+            ],
+            "type": "string"
+          },
+          "unpublish": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "slug",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_import_listing",
+      "path": "/api/agent/listings/import"
+    },
+    {
+      "description": "Get a tool profile by listing id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_get_tool_profile",
+      "path": "/api/agent/tools/{id}/profile"
+    },
+    {
+      "description": "Replace a tool profile by listing id (pricing, open source, Iran availability, verification).",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_put_tool_profile",
+      "path": "/api/agent/tools/{id}/profile"
+    },
+    {
+      "description": "List verification sources of a tool.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_tool_sources",
+      "path": "/api/agent/tools/{id}/sources"
+    },
+    {
+      "description": "Add a verification source to a tool. Draft by default; publish:true to publish the source.",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "sourceType": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "title",
+          "sourceType"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_add_tool_source",
+      "path": "/api/agent/tools/{id}/sources"
+    },
+    {
+      "description": "List alternatives of a tool.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_tool_alternatives",
+      "path": "/api/agent/tools/{id}/alternatives"
+    },
+    {
+      "description": "Add an alternative relation between two tools. Draft by default; publish:true to publish.",
+      "inputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "alternativeToolId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "publish": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "alternativeToolId"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_add_tool_alternative",
+      "path": "/api/agent/tools/{id}/alternatives"
+    },
+    {
+      "description": "List media items (id, filename, alt text). Upload is REST-only multipart: POST /api/agent/media.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_media",
+      "path": "/api/agent/media"
+    },
+    {
+      "description": "Update media alt text.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "altText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "altText"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_update_media_alt",
+      "path": "/api/agent/media/{id}"
+    },
+    {
+      "description": "List article comments for moderation (includes ratings).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_comments",
+      "path": "/api/agent/article-comments"
+    },
+    {
+      "description": "Approve, reject or reply to an article comment.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "adminReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_moderate_comment",
+      "path": "/api/agent/article-comments/{id}"
+    },
+    {
+      "description": "List listing reviews/ratings for moderation.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_reviews",
+      "path": "/api/agent/reviews"
+    },
+    {
+      "description": "Approve or reject a listing review/rating.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_moderate_review",
+      "path": "/api/agent/reviews/{id}"
+    },
+    {
+      "description": "List tool Q&A for moderation.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_list_tool_qa",
+      "path": "/api/agent/tool-qa"
+    },
+    {
+      "description": "Moderate a tool Q&A item and/or set the official admin reply (adminReply).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "adminReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "method": "PUT",
+      "name": "directory_moderate_tool_qa",
+      "path": "/api/agent/tool-qa/{id}"
+    },
+    {
+      "description": "Read newsletter subscribers (read-only; consented footer signups only).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_newsletter_subscribers",
+      "path": "/api/agent/newsletter"
+    },
+    {
+      "description": "Trigger a public site publish run. Requires publish:true explicitly.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "publish": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "publish"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_publish_site",
+      "path": "/api/agent/publish"
+    },
+    {
+      "description": "List recent publish runs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "directory_publish_history",
+      "path": "/api/agent/publish/history"
+    },
+    {
+      "description": "Generic escape hatch for every other agent endpoint: cities, redirects, search-synonyms, pages SEO, users (read), tool-comparisons, article-tools, deletes (confirm:true required). Path must start with /api/agent/.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "object"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "method": {
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "DELETE"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "type": "object"
+      },
+      "method": "POST",
+      "name": "directory_request",
+      "path": "/api/agent/request"
+    },
+    {
+      "name": "directory_reply_comment",
+      "description": "Reply to an article comment as admin (adminReply), optionally approving it.",
+      "method": "PUT",
+      "path": "/api/agent/article-comments/{id}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "adminReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "adminReply"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "directory_reply_tool_qa",
+      "description": "Reply to a tool Q&A question as admin (adminReply), optionally approving it.",
+      "method": "PUT",
+      "path": "/api/agent/tool-qa/{id}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "adminReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "adminReply"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "directory_list_users",
+      "description": "List registered users (read-only).",
+      "method": "GET",
+      "path": "/api/agent/users",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "directory_settings",
+      "description": "Settings read: page SEO overrides, redirects, search synonyms, configured integrations (booleans only).",
+      "method": "GET",
+      "path": "/api/agent/settings",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "directory_export_summary",
+      "description": "Backup/export summary: stats, export endpoint, backup artifact location.",
+      "method": "GET",
+      "path": "/api/agent/export/summary",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "directory_delete",
+      "description": "Delete a resource by agent path (articles, listings, categories, media, comments, reviews, tool-qa, redirects, synonyms, alternatives, sources, comparisons). Requires confirm:true explicitly.",
+      "method": "POST",
+      "path": "/api/agent/request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "DELETE"
+          },
+          "path": {
+            "type": "string"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "confirm"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

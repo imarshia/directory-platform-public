@@ -19,6 +19,9 @@ export interface Env {
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL?: string;
   CONTENT_EXPORT_TOKEN: string;
+  // Agent API + remote MCP bearer token. Worker secret only, min 32 chars.
+  // Unset/short = agent API and /mcp fail closed (503). See AGENT_DOCS.md.
+  AGENT_API_TOKEN?: string;
   SETUP_TOKEN?: string;
   GITHUB_ACTIONS_TOKEN?: string;
   GITHUB_OWNER?: string;

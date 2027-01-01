@@ -131,7 +131,7 @@ const { id, placeholder, label } = Astro.props;
         item.rating && item.reviewCount
           ? `★ ${item.rating.toLocaleString("fa-IR")} (${item.reviewCount.toLocaleString("fa-IR")} نظر)`
           : "";
-      meta.textContent = [TYPE_LABEL[item.type] ?? item.type, item.category, item.city, rating].filter(Boolean).join(" · ");
+      meta.textContent = [TYPE_LABEL[item.type] ?? item.type, item.category, item.city, item.alternativeOf ? `جایگزین ${item.alternativeOf}` : "", rating].filter(Boolean).join(" · ");
       text.append(title, meta);
       a.append(icon, text);
       a.addEventListener("mouseenter", () => setActive(options().indexOf(a)));
@@ -190,6 +190,12 @@ const { id, placeholder, label } = Astro.props;
           if (!group.length) continue;
           list.append(heading(TYPE_LABEL[type] + "‌ها"));
           group.forEach((item) => list.append(row(item, query)));
+        }
+        // Never silently drop a result whose type has no group yet.
+        const ungrouped = found.filter((i) => !GROUP_ORDER.includes(i.type));
+        if (ungrouped.length) {
+          list.append(heading("سایر"));
+          ungrouped.forEach((item) => list.append(row(item, query)));
         }
         list.append(footer(raw));
         status.textContent = `${found.length} پیشنهاد جستجو`;

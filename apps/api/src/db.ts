@@ -250,6 +250,7 @@ export function mapToolQa(row: Row): ToolQa {
     authorImage: strOrNull(row, "author_image"),
     body: str(row, "body"),
     status: str(row, "status") as ToolQa["status"],
+    adminReply: strOrNull(row, "admin_reply"),
     createdAt: str(row, "created_at"),
     updatedAt: str(row, "updated_at"),
   };
