@@ -153,6 +153,13 @@ each tool gets a rich detail page because that is what searchers of
 - Explicit publishing: nothing goes live from a save or a push alone.
 
 
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+
+![Articles list in the admin panel](docs/screenshots/admin-articles.png)
+
+![Alternatives and tools editor](docs/screenshots/admin-alternatives-editor.png)
+
+
 ## Agent API, MCP and OpenAPI (new)
 
 The whole panel is operable by AI agents, not only by clicking:
@@ -445,7 +452,9 @@ Live site: [arshiasdrl.ir](https://arshiasdrl.ir)
 
 ## Screenshots
 
-See the live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
+Admin panel screenshots are in the Admin panel section above (dashboard,
+articles list, alternatives editor), taken on a local demo dataset with no
+real user data. Live site: [arshiasdrl.ir](https://arshiasdrl.ir) and
 [arshiasdrl.ir/alternatives](https://arshiasdrl.ir/alternatives/).
 
 ## License
